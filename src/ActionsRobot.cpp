@@ -15,22 +15,16 @@
 
 bool allerPlacer(const String& numero, const String& type, const String& position,
                  const String& etat) {
-    // À compléter — Olivier
-    (void)numero;
-    (void)type;
-    (void)position;
-    (void)etat;
-    return true;  // Test d'inventaire : dépôt simulé.
+    
 }
 
 bool allerChercher(const String& numero, const String& type, const String& position,
                    const String& etat) {
-    // À compléter — Olivier 
-    (void)numero;
-    (void)type;
-    (void)position;
-    (void)etat;
-    return true;  // Test d'inventaire : retrait simulé.
+    
+}
+
+void traiterPosition(const String& p_position, int (&position)[3]){
+    
 }
 
 void arretUrgence() {
