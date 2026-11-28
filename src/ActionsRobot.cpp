@@ -19,7 +19,7 @@ bool allerPlacer(const String& numero, const String& type, const String& positio
 }
 
 bool allerChercher(const String& numero, const String& type, const String& position,
-                   const String& etat) {
+                   const String& etat) {   
     
 }
 

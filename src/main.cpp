@@ -1,6 +1,14 @@
 #include <Arduino.h>
 #include "Bluetooth.h"
 #include "Commande.h"
+#include "ActionsRobot.h"
+#include "capteurCouleur.h"
+#include "DataBase.h"
+#include "DelRGB.h"
+#include "DetecteurSuiveurLigne.h"
+#include "SDdriver.h"
+#include "Sonar.h"
+#include "SRF04Sonar.h"
 
 // Variables d'origine. Les compteurs restent disponibles pour les essais D2/D3.
 Commande commande;
@@ -11,10 +19,23 @@ int nb2 = 25;
 // Bluetooth.cpp configure Serial2. Éviter BluetoothInit() de LibRobus,
 // qui reconfigure Serial2 à un autre débit.
 void setup() {
-  Serial.begin(9600);
+  BoardInit();
+
+  initialiserCapteurCouleur();
+
+  initialiserSuiveurLigne();
+  reinitialiserSuiveurLigne();
+
   initialiserBluetooth();
   pinMode(2, INPUT);
   pinMode(3, INPUT);
+  
+  sonar.init(ECHO_PIN, TRIG_PIN);
+  setupDELrgb();
+  setupServoPince();
+  clear = true;
+  
+  Serial.begin(9600);
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
