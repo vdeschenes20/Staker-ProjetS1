@@ -1,0 +1,134 @@
+ROBUS / INTERFACE PC
+
+Lancement
+---------
+Ouvre Controle_Inventaire.py dans VS Code, puis clique sur ▶.
+Autre option : double-clique sur Lancer Robus.cmd.
+Si un module manque, lance une fois dans le terminal du dossier code pc :
+    python -m pip install -r requirements.txt
+
+Simulation utilise une grille de démonstration en mémoire par défaut.
+Pour enregistrer les essais, place une copie d'un CSV d'inventaire dans
+ce dossier et nomme-la inventaire_simulation.csv. La simulation écrit
+dans cette copie locale. Ce fichier est ignoré par Git.
+
+Robot et carte SD
+-----------------
+En mode COM, le PC affiche seulement les réponses du robot. Le programme
+C++ lit et écrit data.csv sur la carte SD. Il valide les numéros, les cases
+et l'état des pièces. En Bluetooth, la copie locale peut rester différente
+de la carte SD. Ouvrir l'application ne synchronise pas ces deux fichiers.
+
+Colonnes CSV séparées par ; : No, Type, Position, État, Nom.
+Le PC accepte aussi l'ancien format à quatre colonnes. Nom reste vide.
+Position : colonne,rang,hauteur. Numéro conservé en texte (001, 002...).
+État : 0 attente, 1 placé, 2 en traitement, - case libre.
+No --- : aucun numéro attribué. Le type est obligatoire dans la manette.
+Numéro et position sont facultatifs. Position vide = première case libre
+dans l'ordre du CSV. Même sans numéro, la position permet de choisir l'objet.
+Le type accepte accents et espaces, jusqu'à 48 octets UTF-8.
+Les séparateurs | et ; ainsi que les sauts de ligne sont réservés.
+Dans Récupération, entrer un type ou un numéro, puis cliquer sur Chercher.
+Le robot choisit le premier objet disponible du type dans l'ordre du CSV.
+Un numéro fourni prend priorité et doit correspondre exactement.
+
+Si un CSV contient des positions en double, la manette les signale.
+Le robot refuse les opérations qui ciblent une position ambiguë.
+
+Protocole du programme Mega dans Staker-ProjetS1
+------------------------------------------------
+Une ligne UTF-8 par message. | sépare les champs. Fin de ligne \n ou \r\n.
+Sur la branche inventaire, l'environnement megaatmega2560 de Staker-ProjetS1
+utilise Serial2 à 9600. Le lecteur de carte SD utilise CS sur D48.
+Le programme de banc bluetooth_test de Robus utilise Serial1.
+Le Bluetooth transporte les commandes. Le robot valide et écrit le CSV.
+Les opérations d'inventaire ne pilotent pas les moteurs dans cette version.
+
+PC vers robot :
+    CMD|1|SYNC
+    CMD|2|STOCKER|027|Outil|3,4,1
+    CMD|3|STOCKER|028|Fixation|-
+    CMD|4|STOCKER|-|Boisson|-
+    CMD|5|CHERCHER|NUMERO|001
+    CMD|6|CHERCHER|TYPE_TEXTE|Outil
+    CMD|7|CHERCHER|POSITION|1,1,1
+    CMD|8|RECUPERER|TYPE_TEXTE|Outil
+    CMD|9|RECUPERER|NUMERO|001
+    CMD|10|EMERGENCY_STOP
+    CMD|11|RESET_ESTOP
+    CMD|12|RESET_INVENTAIRE
+    CMD|13|AJOUTER_EMPLACEMENT|6,1,1
+    CMD|14|RETIRER_EMPLACEMENT|6,1,1
+
+Robot vers PC :
+    ACK|2|OK
+    ACK|2|ERROR|POSITION_OCCUPEE
+
+SYNC : ACK, puis ETAT|PRET ou ETAT|ARRET et copie complète de l'inventaire.
+Après stockage ou retrait confirmé, envoyer une copie complète à jour :
+    INV_BEGIN
+    PIECE|027|Outil|3,4,1|1|Clé 10 mm
+    PIECE|---|-|4,1,1|-|
+    INV_END
+
+INV_ABORT ou MATCH_ABORT signifie que la liste a été interrompue.
+L'application n'affiche pas une liste partielle.
+
+RESET_INVENTAIRE : effacer les objets, garder chaque position et l'entête.
+Chaque ligne devient ---;-;position;-; (nom vide).
+Refuser si une pièce est en traitement ou si l'arrêt est actif.
+Envoyer ACK OK après l'écriture réussie sur la carte SD, puis l'inventaire
+complet. En simulation avec un CSV local, la confirmation vide les objets
+du fichier local tout en gardant les positions.
+
+AJOUTER_EMPLACEMENT crée une case libre si la position est nouvelle.
+RETIRER_EMPLACEMENT efface la ligne si la position est unique et libre.
+Après écriture réussie sur la carte SD, envoyer ACK OK puis INV_BEGIN,
+les lignes PIECE et INV_END. Refuser si la position est hors des limites
+physiques du robot. La grille PC montre 24 cartes par page. Clique sur
+une carte pour copier sa position dans le champ Ajouter / Retirer.
+
+CHERCHER : ACK, puis résultats placés. Le PC sépare la recherche du retrait :
+    MATCH_BEGIN
+    MATCH|027|Outil|3,4,1|1|Clé 10 mm
+    MATCH_END
+
+TYPE_TEXTE compare le type entier sans tenir compte de la casse.
+La manette utilise le type. Le robot accepte l'ancien champ Nom de
+STOCKER, mais l'ignore. La colonne Nom reste vide pour les nouveaux objets.
+Le robot récent annonce INFO|PROTOCOLE_INVENTAIRE_2 après SYNC.
+Pour un ancien programme sans cette annonce, la manette demande
+CHERCHER puis RECUPERER avec la position reçue et envoie l'ancien
+format de STOCKER avec le type comme dernier champ.
+Dans les champs de position, 111, 1 1 1 et 1,1,1 donnent la même case.
+Un ancien type comme A reste cherchable en tapant A.
+
+Télémétrie facultative, seulement si le robot fournit une mesure :
+    BATTERIE|95|12.3
+
+L'identifiant dans ACK reprend celui de CMD. Envoyer l'accusé dans les
+5 secondes. Mettre à jour le CSV après la réussite de l'action réelle.
+Le bouton rouge envoie une demande logicielle. Le code C++ doit traiter
+cette demande et confirmer le réarmement avec ACK.
+
+Références
+----------
+CustomTkinter, boutons, menus, onglets et zones de texte
+https://customtkinter.tomschimansky.com/documentation/widgets/
+
+Tkinter et boucle graphique
+https://docs.python.org/3/library/tkinter.html
+
+Thread et file de messages
+https://docs.python.org/3/library/threading.html
+https://docs.python.org/3/library/queue.html
+
+Ports COM, lecture, écriture et délais
+https://pyserial.readthedocs.io/en/stable/pyserial_api.html
+https://pyserial.readthedocs.io/en/stable/tools.html
+
+Lecture CSV de démonstration
+https://docs.python.org/3/library/csv.html
+
+Port série côté Arduino
+https://docs.arduino.cc/language-reference/en/functions/communication/serial/
