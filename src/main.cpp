@@ -7,21 +7,22 @@
 
 SRF04Sonar sonar;
 Servo pince;
-bool clear;
+bool ObjetDansPince = false;
+bool DepotPret = false;
 
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(9600);
 
   sonar.init(ECHO_PIN, TRIG_PIN);
-  setupDELrgb();
+  //setupDELrgb();
   setupServoPince();
-  clear = true;
 }
 
 void loop() {
   // put your main code here, to run repeatedly:
   float distance = sonar.getRange();
-  mesureSonar(distance, clear);
+  Serial.println(distance);
+  mesureSonar(distance, ObjetDansPince, DepotPret);
   delay(100);
 }
