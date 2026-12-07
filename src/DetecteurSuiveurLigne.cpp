@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <LibRobus.h>
-#include <Mouvement.h>
 #include <DetecteurSuiveurLigne.h>
+#include <Mouvement2.h>
 
 namespace {
 // Capteurs vus dans le sens de marche du robot.
@@ -14,9 +14,8 @@ const int SEUIL_GAUCHE = 105;
 const int SEUIL_CENTRE = 146;
 const int SEUIL_DROITE = 77;
 
-const float VITESSE_AVANCE = 0.23f;
-const float VITESSE_INTERIEURE = 0.12f;
-const float VITESSE_EXTERIEURE = 0.12f;
+const float VITESSE_INTERIEURE = 0.1f;
+const float VITESSE_EXTERIEURE = 0.1f;
 
 enum Direction { TOUT_DROIT, GAUCHE, DROITE };
 Direction dernierVirage = TOUT_DROIT;
@@ -185,14 +184,14 @@ void suivreLigne() {
       break;
       
     case 2:   // ligne centrée (capteur centre seul)
-      rouler(VITESSE_AVANCE, VITESSE_AVANCE);
+      Mouvement2::avance(0.5f);
                 Serial.println("avance");
 
       break;
 
     case 3:  // virage à droite léger (capteur centre et droit)
       dernierVirage = DROITE;
-      rouler(0.17f, -0.17f);
+      rouler(0.1f, -0.1f);
                 Serial.println("droit");
       break
       ;
@@ -203,18 +202,18 @@ void suivreLigne() {
       break;
 
     case 5:     // traverser droit. (capteur gauche et droit)
-      rouler(VITESSE_AVANCE, VITESSE_AVANCE);
+      Mouvement2::avance(0.5f);
                 Serial.println("avance2");
       break;
 
     case 6:  // virage à gauche léger (capteur gauche et centre)
       dernierVirage = GAUCHE;
-      rouler(-0.17f, 0.17f);
+      rouler(-0.1f, 0.1f);
                 Serial.println("gauche");
       break;
 
     case 7:  // avance (tous les capteurs actifs)
-        rouler(VITESSE_AVANCE, VITESSE_AVANCE);
+      Mouvement2::avance(0.5f);
                   Serial.println("avance 3");
 
       break;
