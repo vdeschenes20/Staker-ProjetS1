@@ -1,3 +1,5 @@
+#pragma once
+
 #include <Arduino.h>
 
 const uint8_t RED_PIN = 9;

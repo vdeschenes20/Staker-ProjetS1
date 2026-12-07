@@ -9,11 +9,14 @@
 #include "SDdriver.h"
 #include "Sonar.h"
 #include "SRF04Sonar.h"
+#include "LibRobus.h"
+
 
 // Variables d'origine. Les compteurs restent disponibles pour les essais D2/D3.
 Commande commande;
 int nb = 0;
 int nb2 = 25;
+
 
 // Démarre le journal USB et le lecteur de commandes du HC-05.
 // Bluetooth.cpp configure Serial2. Éviter BluetoothInit() de LibRobus,
@@ -32,8 +35,6 @@ void setup() {
   
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
-  setupServoPince();
-  clear = true;
   
   Serial.begin(9600);
 }

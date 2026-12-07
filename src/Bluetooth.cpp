@@ -3,6 +3,7 @@
 #include "Commande.h"
 #include "DataBase.h"
 #include "ActionsRobot.h"
+#include "Mouvement2.h"
 
 namespace {
 // HC-05 sur UART2 dans le projet principal.
@@ -77,7 +78,7 @@ void traiterLigne(const String& ligne) {
     } else if ((action == "EMERGENCY_STOP" || action == "RESET_ESTOP") && recue.nombreArgs == 0) {
         // Ce verrou empêche les écritures. Relier l'arrêt matériel dans le futur pilote.
         arretLogiciel = action == "EMERGENCY_STOP";
-        if (arretLogiciel) arretUrgence();
+        if (arretLogiciel) Mouvement2::arreturgence(7);
         accuser(recue.id);
         portBluetooth.println(arretLogiciel ? F("ETAT|ARRET") : F("ETAT|PRET"));
     } else if (action == "CHERCHER") {

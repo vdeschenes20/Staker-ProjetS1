@@ -1,3 +1,5 @@
+#pragma once
+
 #include <Arduino.h>
 #include "SRF04Sonar.h"
 
@@ -10,4 +12,6 @@ extern SRF04Sonar sonar;
 
 const float DIST_LIMITE = 15; // Valeur du treshold de proximité en cm.
 
-void mesureSonar(float p_distance, bool& p_clear);
+bool mesureSonar();
+
+float getDistanceSonar();
