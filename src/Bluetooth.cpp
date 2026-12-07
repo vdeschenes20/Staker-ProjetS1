@@ -86,6 +86,7 @@ void traiterLigne(const String& ligne) {
     } else if (arretLogiciel) {
         accuser(recue.id, "ARRET_ACTIF");
     } else {
+        Serial.println("gestion");
         const char* erreur = gestionDonnees(recue);
         accuser(recue.id, erreur);
         if (!erreur) {
@@ -108,6 +109,7 @@ void initialiserBluetooth() {
 // Envoie une ligne de texte dans la console Bluetooth de la manette.
 void envoyerTexteBluetooth(const String& texte) {
     portBluetooth.println(texte);
+    Serial.println("test");
 }
 
 // Un bouton local passe par les mêmes validations qu'une ligne du PC.
@@ -119,6 +121,7 @@ void commandeLocale(const char* ligne) {
 void lireBluetooth() {
     while (portBluetooth.available()) {
         char c = portBluetooth.read();
+        Serial.println(c);
         if (c == '\r') continue;
         if (c == '\n') {
             if (ligneTropLongue) portBluetooth.println(F("ERROR|LIGNE_TROP_LONGUE"));

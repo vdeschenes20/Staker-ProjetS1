@@ -13,6 +13,7 @@
 // Découpe CMD|id|action|arg... en conservant les champs vides.
 bool decoderCommande(const String& ligne, Commande& commande) {
     String champs[7];
+    Serial.println(ligne);
     uint8_t nombre = 0;
     unsigned int debut = 0;
     for (unsigned int i = 0; i <= ligne.length(); ++i) {

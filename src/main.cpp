@@ -1,4 +1,5 @@
 #include <Arduino.h>
+
 #include "Bluetooth.h"
 #include "Commande.h"
 #include "ActionsRobot.h"
@@ -37,6 +38,7 @@ void setup() {
   setupDELrgb();
   
   Serial.begin(9600);
+  Serial.println("debut");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.

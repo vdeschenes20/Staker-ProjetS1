@@ -205,6 +205,7 @@ const char* gestionDonnees(const Commande& commande) {
 
     String cible;
     if (stocker) {
+        Serial.println("stock");
         cible = commande.args[2];
         if ((commande.args[0] != "-" && (!chiffres(commande.args[0]) || commande.args[0].length() > 20)) ||
             !texteValide(commande.args[1])) return "OBJET_INVALIDE";
@@ -214,6 +215,7 @@ const char* gestionDonnees(const Commande& commande) {
     bool automatique = stocker && cible == "-";
     if (!initialiserSD()) return "SD_OU_CSV_INDISPONIBLE";
     if (retraitParCritere) {
+        Serial.println("scan");
         const char* erreurChoix = scanPiece(commande, cible);
         if (erreurChoix) return erreurChoix;
     }
@@ -257,10 +259,12 @@ const char* gestionDonnees(const Commande& commande) {
         if (!ajouter && occurrences != 1) return automatique ? "AUCUNE_CASE_LIBRE" : "POSITION_INCONNUE_OU_AMBIGUE";
         if ((stocker || retirer) && pieceCible.etat != "-") return "POSITION_OCCUPEE";
         if (recuperer && pieceCible.etat != "1") return "PIECE_NON_DISPONIBLE";
+        afficheInfos(pieceCible);
     }
 
     // L'action physique se branche après validation et avant toute écriture.
     if (stocker) {
+        Serial.println("creation");
         if (!creationPiece(commande, pieceCible)) return "DEPOT_NON_CONFIRME";
     } else if (recuperer && !allerChercher(pieceCible.numero, pieceCible.type, pieceCible.position,
                                          pieceCible.etat)) {
@@ -270,6 +274,7 @@ const char* gestionDonnees(const Commande& commande) {
     // Si la SD échoue après un mouvement réel, vérifier la case avant de réessayer.
     if (!dataBaseUpdate(action, cible, pieceCible)) return "ECRITURE_CSV";
     if (recuperer) {
+        Serial.println("recupere");
         pieceExistante = pieceCible;
         afficheInfos(pieceExistante);
     }

@@ -18,9 +18,9 @@ namespace {
 // ============================================================================
 
 // Géométrie effective, à calibrer sur le coroplast avec le robot chargé.
-constexpr float DIAMETRE_ROUE_G = 0.078f;     // m
-constexpr float DIAMETRE_ROUE_D = 0.078f;     // m
-constexpr float ECART_ROUES = 0.185f;         // m, entre centres des roues
+constexpr float DIAMETRE_ROUE_G = 0.07632f;     // m
+constexpr float DIAMETRE_ROUE_D = 0.07632f;     // m
+constexpr float ECART_ROUES = 0.221f;         // m, entre centres des roues
 constexpr float TICKS_PAR_TOUR_G = 3200.0f;
 constexpr float TICKS_PAR_TOUR_D = 3200.0f;
 constexpr uint8_t ENCODEUR_G = 0;

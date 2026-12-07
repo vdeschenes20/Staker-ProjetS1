@@ -255,13 +255,13 @@ void retour(const String& position){
 }
 
 int getRangee(const String& p_position){
-    // *
+    return (int)p_position[0];
 }
 
 int getBaie(const String& p_position){
-    // *
+    return (int)p_position[2];
 }
 
 int getNiveau(const String& p_position){
-    // *
+    return (int)p_position[4];
 }
