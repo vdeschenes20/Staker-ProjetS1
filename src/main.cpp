@@ -24,7 +24,7 @@ int nb2 = 25;
 // qui reconfigure Serial2 à un autre débit.
 void setup() {
   BoardInit();
-
+  Serial.begin(9600);
   initialiserCapteurCouleur();
 
   initialiserSuiveurLigne();
@@ -37,11 +37,13 @@ void setup() {
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
   
-  Serial.begin(9600);
+
   Serial.println("debut");
+
+  allerACoord("2.2.1");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
 void loop() {
-  lireBluetooth();
+  //lireBluetooth();
 }

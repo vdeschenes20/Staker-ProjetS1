@@ -48,11 +48,10 @@ struct Seuil {
 
 
 static Seuil seuils[NB_COULEURS] = {      //NB_couleur est le nombre de couleurs à reconnaître
-    {ROUGE, 417.60, 513.70, 286.20, 354.20, 279.90, 346.50},
-{JAUNE, 593.10, 726.00, 651.60, 797.50, 392.40, 480.70},
-{BLEU, 166.50, 204.60, 274.50, 336.60, 326.70, 400.40},
-{VERT, 195.30, 239.80, 405.90, 496.10, 317.70, 389.40},
-};
+{ROUGE, 459.00, 562.10, 282.60, 345.40, 279.90, 342.10},
+{JAUNE, 729.00, 897.60, 786.60, 966.90, 453.60, 556.60},
+{BLEU, 195.30, 238.70, 317.70, 389.40, 390.60, 477.40},
+{VERT, 234.90, 288.20, 494.10, 605.00, 376.20, 460.90}};
 
 
 
@@ -91,9 +90,12 @@ static CouleurId voter(const CouleurId lectures[]) {
             if (lectures[j] == lectures[i]) votes++;
         }
         if (votes >= SEUIL_VOTES && lectures[i] != AUCUN) {
+            Serial.println("lecture");
             return lectures[i];
         }
     }
+    
+    Serial.println("aucun");
     return AUCUN;
 }
 

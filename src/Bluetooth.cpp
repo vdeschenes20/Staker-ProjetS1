@@ -109,7 +109,6 @@ void initialiserBluetooth() {
 // Envoie une ligne de texte dans la console Bluetooth de la manette.
 void envoyerTexteBluetooth(const String& texte) {
     portBluetooth.println(texte);
-    Serial.println("test");
 }
 
 // Un bouton local passe par les mêmes validations qu'une ligne du PC.

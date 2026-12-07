@@ -170,33 +170,69 @@ void allerACoord(const String& position){
     // Savoir la position actuelle
     int nbLectures = 0;
     
-    
     envoyerTexteBluetooth("En route");
+    Serial.println("en route");
     // Se rendre jusqu'à jonction
-    while (nbLectures < 1){
-        if(mesureSonar()) arretObstacle();
-        suivreLigne();
-        if (mesurerCouleur() != AUCUN) nbLectures++;
+
+    // Ne pas virer au même endroit en fonction de la rangée
+    if(rangee == 1) {
+        while (nbLectures < 1){
+            if(mesureSonar()) arretObstacle();
+            suivreLigne();
+            if (mesurerCouleur() != AUCUN) {
+                nbLectures++;
+                Serial.println("couleur");
+            }
+        }
+    }
+    else if (rangee == 2 || rangee == 3){
+        while (nbLectures < 2){
+            if(mesureSonar()) arretObstacle();
+            suivreLigne();
+            if (mesurerCouleur() != AUCUN)  {
+                nbLectures++;
+                Serial.println("couleur");
+            }
+        }
+    }
+    else {
+        while (nbLectures < 3){
+            if(mesureSonar()) arretObstacle();
+            suivreLigne();
+            if (mesurerCouleur() != AUCUN)  {
+                nbLectures++;
+                Serial.println("couleur");
+            }
+        }
+    }
+
+    // Arrêt du suiveur de ligne
+    Mouvement2::arreturgence(4.5f);
+    envoyerTexteBluetooth("Arret du suiveur de ligne");
+    
+    // Jonctions
+    if (rangee <= 3) {
+        envoyerTexteBluetooth("Virage a gauche");
+        MOTOR_SetSpeed(RIGHT, 0.1f);
+        delay(1000);
+        MOTOR_SetSpeed(LEFT, 0.1f);
+        delay(1000);
+        MOTOR_SetSpeed(RIGHT, 0.0f);
+        MOTOR_SetSpeed(LEFT, 0.0f);
     }
     
-    // Jonction
-    if (rangee <= 1) {
-        envoyerTexteBluetooth("Virage a gauche");
-        // TOURNER A GAUCHE *
-    }
-    else if (rangee >= 2) {
-        envoyerTexteBluetooth("Virage a droite");
-        // TOURNER A DROITE *
-    }
-
     // Se rendre à la baie
-    while (nbLectures - 2 < baie){
+    nbLectures == 0;
+
+    while (nbLectures < baie){
         if(mesureSonar()) arretObstacle();
         suivreLigne();
         if (mesurerCouleur() != AUCUN) nbLectures++;
     }
 
-    envoyerTexteBluetooth("Arrive a destination");
+    // Arrêt du suiveur de ligne
+    Mouvement2::arreturgence(3.0f);
+    envoyerTexteBluetooth("Arret du suiveur de ligne : Arrive a destination");
 
     // Rotation face à baie
     if(rangee % 2 == 0){
@@ -211,10 +247,14 @@ void allerACoord(const String& position){
     // S'avancer vers la baie
     while (mesurerCouleur() == AUCUN){
         if(mesureSonar()) arretObstacle();
-        suivreLigne();
+        Mouvement2::avance(0.012f);
     }
 
+    // Arrêt 
+    Mouvement2::arreturgence(1.0f);
+    envoyerTexteBluetooth("Arret");
     envoyerTexteBluetooth("Alignement");
+
     // S'aligner 
     // CREER UNE FONCTION AVANCE(VITESSEGAUCHE, VITESSEDROITE) QUI CONTINUE A AVANCER JUSQUA NOUVEL ORDRE *
 }
