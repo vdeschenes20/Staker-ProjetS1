@@ -1,14 +1,5 @@
 #pragma once
 
-#include <Arduino.h>
-
-const float DISTANCE_CRITIQUE_MUR_SONAR = 6.95f;
-const float DISTANCE_MUR_LIGNE = 19.5f;
-static constexpr unsigned long DELAI_DETECTION = 6000UL;
-
-const float HAUTEUR1 = 8.0f;
-const float HAUTEUR2 = 18.0f;
-const float GAP_CANNETTE_ETAGERE = 1.5f
 
 /*
  * Projet Stack3r | Équipe P13
@@ -29,6 +20,14 @@ const float GAP_CANNETTE_ETAGERE = 1.5f
 #include "LibRobus.h"
 #include "Mouvement.h"
 #include "Mouvement2.h"
+
+
+const float DISTANCE_CRITIQUE_MUR_SONAR = 6.95f;
+const float DISTANCE_MUR_LIGNE = 19.5f;
+const float HAUTEURS[2] = {8.0f, 18.0f};
+const float GAP_CANNETTE_ETAGERE = 1.5f;
+static constexpr unsigned long DELAI_DETECTION = 6000UL;
+
 
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.

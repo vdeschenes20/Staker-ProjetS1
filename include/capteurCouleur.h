@@ -1,9 +1,8 @@
 
-#include <Arduino.h>
 #ifndef CAPTEUR_COULEUR_H
 #define CAPTEUR_COULEUR_H
 
-
+#include <Arduino.h>
 // ---------------------------------------------------------------
 // CONSTANTES
 // ---------------------------------------------------------------
