@@ -101,6 +101,8 @@ void laisserObjet(const String& position){
         Mouvement2::avance(-0.02);
     }
 
+    Mouvement2::arretMouvement();
+
     // Fermeture de la pince
     envoyerTexteBluetooth("Fermeture de la pince");
     Serial.println("Fermeture de la pince");
@@ -201,86 +203,94 @@ void allerACoord(const String& position){
 
     // Savoir la position actuelle
     int nbLectures = 0;
+    int total = 0;
     
     envoyerTexteBluetooth("En route");
     Serial.println("En route");
 
+    unsigned long temps_derniere_detection = 0UL;
+
     // Se rendre jusqu'à jonction
     // Ne pas virer au même endroit en fonction de la rangée
     if(rangee == 1) {
-        bool etaitBleu = false;
+        while(nbLectures < 1){
+            if (mesureSonar()) arretObstacle();
 
-        while (nbLectures < 1){
-            if(mesureSonar()) arretObstacle();
             suivreLigne();
 
             bool estBleu = mesurerCouleur() == BLEU;
 
-            if(estBleu && !etaitBleu){
+            if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
                 nbLectures++;
+                AX_BuzzerON();
+                delay(50);
+                AX_BuzzerOFF();
+                temps_derniere_detection = millis();
             }
-
-            etaitBleu = estBleu;
-        }
-    }
-    else if (rangee == 2 || rangee == 3){
-        bool etaitBleu = false;
-
-        while (nbLectures < 2){
-            if(mesureSonar()) arretObstacle();
-            suivreLigne();
-
-            bool estBleu = mesurerCouleur() == BLEU;
-
-            if(estBleu && !etaitBleu){
-                nbLectures++;
-            }
-
-            etaitBleu = estBleu;
         }
     }
     else {
-        bool etaitBleu = false;
 
-        while (nbLectures < 3){
-            if(mesureSonar()) arretObstacle();
+        while(nbLectures < 2){
+            if (mesureSonar()) arretObstacle();
+
             suivreLigne();
 
             bool estBleu = mesurerCouleur() == BLEU;
 
-            if(estBleu && !etaitBleu){
+            if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
                 nbLectures++;
+                AX_BuzzerON();
+                delay(50);
+                AX_BuzzerOFF();
+                temps_derniere_detection = millis();
             }
-
-            etaitBleu = estBleu;
         }
     }
 
-    // Arrêt du suiveur de ligne
-    Mouvement2::arreturgence(4.5f);
-    envoyerTexteBluetooth("Arret du suiveur de ligne");
-    Serial.println("Arret du suiveur de ligne");
+    bool accepterDetection = false;
+
     
     // Jonctions
     if (rangee <= 3) {
+    // Arrêt du suiveur de ligne
+        Mouvement2::arreturgence(3.0f);
+        envoyerTexteBluetooth("Arret du suiveur de ligne");
+        Serial.println("Arret du suiveur de ligne");
+
         envoyerTexteBluetooth("Virage a gauche");
         Serial.println("Virage a gauche");
 
-        MOTOR_SetSpeed(RIGHT, 0.1f);
-        delay(1000);
-        MOTOR_SetSpeed(LEFT, 0.1f);
-        delay(1000);
-        MOTOR_SetSpeed(RIGHT, 0.0f);
-        MOTOR_SetSpeed(LEFT, 0.0f);
+        delay(50);
+        Mouvement2::tourne(70.0f, 30.0f);
+        MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
+        while(mesures.centre <= 146) {
+            Mouvement2::avance(0.06f);
+            mesures = lireCapteursSuiveurLigne();
+        }
     }
     
     // Se rendre à la baie
     nbLectures = 0;
+    Mouvement2::desactiverPID();
+    reinitialiserSuiveurLigne();
 
-    while (nbLectures < baie){
-        if(mesureSonar()) arretObstacle();
+    accepterDetection = true;
+
+    while(nbLectures < baie){
+        if (mesureSonar()) arretObstacle();
+
         suivreLigne();
-        if (mesurerCouleur() != AUCUN) nbLectures++;
+
+        bool estBleu = mesurerCouleur() == BLEU;
+
+        if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION && accepterDetection){
+            nbLectures++;
+            AX_BuzzerON();
+            delay(50);
+            AX_BuzzerOFF();
+            temps_derniere_detection = millis();
+        }
     }
 
     // Arrêt du suiveur de ligne
@@ -298,21 +308,14 @@ void allerACoord(const String& position){
     
     envoyerTexteBluetooth("Rotation effectuee, s'avancer");
     Serial.println("Rotation effectuee, s'avancer");
-    
-    // S'avancer vers la baie
-    while (mesurerCouleur() == AUCUN){
-        if(mesureSonar()) arretObstacle();
-        Mouvement2::avance(0.012f);
+
+    for(int i = 0; i < total; i++){
+        
+                AX_BuzzerON();
+                delay(500);
+                AX_BuzzerOFF();
+                delay(1000);
     }
-
-    // Arrêt 
-    Mouvement2::arreturgence(1.0f);
-
-    envoyerTexteBluetooth("Arret");
-    Serial.println("Arret");
-
-    envoyerTexteBluetooth("Alignement");
-    Serial.println("Alignement");
 
     // S'aligner 
     // CREER UNE FONCTION AVANCE(VITESSEGAUCHE, VITESSEDROITE)
@@ -326,6 +329,19 @@ void retour(const String& position){
 
     // Savoir la position actuelle
     int nbLectures = 2 + getBaie(position);
+
+    while(getDistanceSonar() < DISTANCE_MUR_LIGNE){
+        Mouvement2::avance(-0.05);
+    }
+    Mouvement2::arretMouvement();
+    
+    // Rotation pour longer la ligne
+    if(rangee % 2 == 0){
+        Mouvement2::tourne(90, 50);
+    }
+    else if(rangee % 2 == 1){
+        Mouvement2::tourne(-90, 50);
+    }
 
     envoyerTexteBluetooth("En route");
     Serial.println("En route");
@@ -360,13 +376,13 @@ void retour(const String& position){
 }
 
 int getRangee(const String& p_position){
-    return (int)p_position[0];
+    return (int)p_position[0] - 48;
 }
 
 int getBaie(const String& p_position){
-    return (int)p_position[2];
+    return (int)p_position[2] - 48;
 }
 
 int getNiveau(const String& p_position){
-    return (int)p_position[4];
+    return (int)p_position[4] - 48;
 }

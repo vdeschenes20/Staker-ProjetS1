@@ -36,12 +36,11 @@ void setup() {
   
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
-  
 
-  Serial.println("debut");
   Serial.begin(9600);
-
-  allerACoord("1.2.1");
+allerACoord("1.1.1");
+laisserObjet("1.1.1");
+retour("1.1.1");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.

@@ -8,6 +8,7 @@ namespace Mouvement2 {
 bool avance(float vitesse);                         // m/s, signe = sens
 bool tourne(float angle, float vitesse_angulaire);  // degrés, degrés/s
 bool arreturgence(float distance);                   // cm
+bool avanceDistance(float distance, float vitesse); // cm, m/s
 
 void arretMouvement();  // PWM nul, sans garantie d'arrêt mécanique instantané
 void desactiverPID();   // Oublie le mouvement, sans écrire aux moteurs

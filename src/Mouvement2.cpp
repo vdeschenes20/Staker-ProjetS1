@@ -58,8 +58,8 @@ constexpr float CORRECTION_CAP_MAX = 45.0f;  // degrés/s
 constexpr float FRACTION_CORRECTION = 0.65f; // limite relative à la vitesse
 
 // Rotation et immobilisation.
-constexpr float KP_ANGLE_FINAL = 5.0f;       // rad/s par rad
-constexpr float TOLERANCE_ANGLE = 0.25f;     // degrés, estimée aux encodeurs
+constexpr float KP_ANGLE_FINAL = 10.0f;       // rad/s par rad
+constexpr float TOLERANCE_ANGLE = 1.0f;     // degrés, estimée aux encodeurs
 constexpr float VITESSE_ROUE_ARRETEE = 0.004f; // m/s
 constexpr float VITESSE_ANGULAIRE_ARRETEE = 3.0f; // degrés/s
 constexpr unsigned long STABILISATION_MS = 120;
@@ -91,6 +91,15 @@ constexpr float PI_LOCAL = 3.14159265358979323846f;
 constexpr float RAD_PAR_DEG = PI_LOCAL / 180.0f;
 constexpr float M_PAR_TICK_G = PI_LOCAL * DIAMETRE_ROUE_G / TICKS_PAR_TOUR_G;
 constexpr float M_PAR_TICK_D = PI_LOCAL * DIAMETRE_ROUE_D / TICKS_PAR_TOUR_D;
+
+// Ajouts pour avanceDistance()
+constexpr float TOLERANCE_DISTANCE = 0.003f;       // m
+constexpr float SEUIL_ARRET_DISTANCE = 0.001f;     // m
+constexpr float KP_DISTANCE_FINAL = 4.0f;
+constexpr float VITESSE_APPROCHE_DISTANCE = 0.012f; // m/s
+constexpr float FACTEUR_TIMEOUT_DISTANCE = 3.0f;
+constexpr float MARGE_TIMEOUT_DISTANCE_S = 4.0f;
+constexpr unsigned long TIMEOUT_DISTANCE_MAX_MS = 120000;
 
 // ============================================================================
 // 2. OUTILS ET ÉTAT INTERNE
@@ -154,7 +163,7 @@ struct Local {
     PID pidG, pidD;
 };
 Local local;
-enum class Mode { Aucun, Avance, Rotation, Freinage };
+enum class Mode { Aucun, Avance, Distance, Rotation, Freinage };
 Mode mode = Mode::Aucun;
 Etat resultat = Etat::Inactif;
 bool (*conditionArret)() = nullptr;
@@ -494,6 +503,116 @@ bool arreturgence(float distance) {
         const float refD = signe(vD0) * borne(base * ratioD + corr * ratioG, 0.0f, VITESSE_ROUE_MAX);
         if (!asservir(refG, refD, dt, true, signe(vG0), signe(vD0))) return false;
     }
+    finir(Etat::DelaiDepasse);
+    return false;
+}
+
+bool avanceDistance(float distance, float vitesse) {
+    if (!isfinite(distance) || !isfinite(vitesse) || vitesse <= 0.0f) {
+        finir(Etat::ParametreInvalide);
+        return false;
+    }
+
+    if (interruption()) return false;
+
+    // Initialisation du référentiel local.
+    moteurs(0, 0);
+    initialiser(Mode::Distance);
+
+    if (!mesurerDepart()) return false;
+    if (!attendreImmobilisation()) return false;
+
+    initialiser(Mode::Distance);
+
+    const float cible = fabsf(distance) / 100.0f;
+    const float sens = signe(distance);
+
+    const float vitesseMax = fminf(vitesse,
+        fminf(VITESSE_LINEAIRE_MAX, VITESSE_ROUE_MAX));
+
+    const float vitesseApproche = fminf(vitesseMax,
+        VITESSE_APPROCHE_DISTANCE);
+
+    const float duree = cible / vitesseMax
+        + vitesseMax / ACCEL_LINEAIRE
+        + vitesseMax / DECEL_LINEAIRE;
+
+    const unsigned long timeout = (unsigned long)fminf(
+        float(TIMEOUT_DISTANCE_MAX_MS),
+        1000.0f * (FACTEUR_TIMEOUT_DISTANCE * duree
+        + MARGE_TIMEOUT_DISTANCE_S));
+
+    const unsigned long debut = millis();
+
+    while (millis() - debut < timeout) {
+        if (interruption()) return false;
+
+        float dt;
+
+        if (!echantillon(dt)) {
+            delay(1);
+            continue;
+        }
+
+        // Distance restante sur l'axe initial du robot.
+        const float restant = cible - sens * local.x;
+
+        // Vérification de l'atteinte de la cible.
+        if (restant <= fminf(SEUIL_ARRET_DISTANCE, TOLERANCE_DISTANCE)) {
+
+            if (!attendreImmobilisation()) return false;
+
+            if (fabsf(cible - sens * local.x) <= TOLERANCE_DISTANCE) {
+                finir(Etat::Termine);
+                return true;
+            }
+
+            if (sens * local.x > cible) {
+                finir(Etat::DistanceNonRespectee);
+                return false;
+            }
+
+            vReference = 0.0f;
+            local.pidG.reset(local.vG);
+            local.pidD.reset(local.vD);
+
+            continue;
+        }
+
+        // Calcul de la vitesse permettant de freiner avant la cible.
+        const float limiteFrein =
+            sqrtf(2.0f * DECEL_LINEAIRE * restant);
+
+        const float limitePosition =
+            fmaxf(vitesseApproche, KP_DISTANCE_FINAL * restant);
+
+        const float demande = sens * fminf(vitesseMax,
+            fminf(limiteFrein, limitePosition));
+
+        // Accélération et décélération progressives.
+        const float taux = fabsf(demande) < fabsf(vReference)
+            ? DECEL_LINEAIRE : ACCEL_LINEAIRE;
+
+        vReference = approche(vReference, demande, taux * dt);
+
+        // Correction angulaire et latérale.
+        const float omegaMax = fminf(
+            CORRECTION_CAP_MAX * RAD_PAR_DEG,
+            FRACTION_CORRECTION * 2.0f
+            * fabsf(vReference) / ECART_ROUES);
+
+        const float omega = borne(
+            -KP_CAP * local.theta
+            -KP_LATERAL * signe(vReference) * local.y,
+            -omegaMax, omegaMax);
+
+        // Asservissement indépendant des deux roues.
+        if (!asservir(
+            vReference - omega * ECART_ROUES * 0.5f,
+            vReference + omega * ECART_ROUES * 0.5f,
+            dt)) return false;
+    }
+
     finir(Etat::DelaiDepasse);
     return false;
 }
