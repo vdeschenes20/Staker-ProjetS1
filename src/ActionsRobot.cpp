@@ -45,12 +45,12 @@ bool allerChercher(const String& numero, const String& type, const String& posit
     // Déposer l'objet au plus bas
     envoyerTexteBluetooth("Deposer l'objet");
     Serial.println("Deposer l'objet");
-    // DESCENDRE(GAP_CANNETTE_ETAGERE); *
+    faireMouvement(false, GAP_CANNETTE_ETAGERE);
 
     // Ouverture de la pince
     envoyerTexteBluetooth("Ouverture de la pince");
     Serial.println("Ouverture de la pince");
-    // OUVRIR *
+    pince.write(angleOuvert);
 
     // Laisser l'objet se stabiliser
     delay(2500);
@@ -63,12 +63,7 @@ void laisserObjet(const String& position){
     Serial.println("Alignement correct, monter la pince");
 
     // Lever la pince
-    if(niveau == 0){
-        // LEVER(HAUTEUR + GAP_CANNETTE_ETAGERE); *
-    }
-    else if(niveau == 1){
-        // LEVER(HAUTEUR + GAP_CANNETTE_ETAGERE); *
-    }
+    faireMouvement(true, HAUTEURS[niveau-1] + GAP_CANNETTE_ETAGERE);
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, s'avancer");
     Serial.println("Hauteur de la pince correcte, s'avancer");
@@ -85,12 +80,12 @@ void laisserObjet(const String& position){
     // Déposer l'objet au plus bas
     envoyerTexteBluetooth("Deposer l'objet");
     Serial.println("Deposer l'objet");
-    // DESCENDRE(GAP_CANNETTE_ETAGERE); *
+    faireMouvement(false, GAP_CANNETTE_ETAGERE);
 
     // Ouverture de la pince
     envoyerTexteBluetooth("Ouverture de la pince");
     Serial.println("Ouverture de la pince");
-    // OUVRIR *
+    pince.write(angleOuvert);
 
     // Laisser l'objet se stabiliser
     delay(2500);
@@ -109,10 +104,9 @@ void laisserObjet(const String& position){
     pince.write(angleFerme);
     envoyerTexteBluetooth("Fermeture de la pince");
     Serial.println("Fermeture de la pince");
-    // FERMER *
 
     // Descendre la pince
-    // DESCENDRE(HAUTEUR); *
+    faireMouvement(false, HAUTEURS[niveau-1]);
     envoyerTexteBluetooth("Pince descendue");
     Serial.println("Pince descendue");
 }
@@ -124,18 +118,13 @@ void prendreObjet(const String& position){
     Serial.println("Alignement correct, monter la pince");
 
     // Lever la pince
-    if(niveau == 0){
-        // LEVER(HAUTEUR); *
-    }
-    else if(niveau == 1){
-        // LEVER(HAUTEUR); *
-    }
+    faireMouvement(true, HAUTEURS[niveau-1]);
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, ouverture de la pince");
     Serial.println("Hauteur de la pince correcte, ouverture de la pince");
 
     // Ouverture de la pince
-    // OUVRIR *
+    pince.write(angleOuvert);
     
     // Avancer avec sonar
     while(sonar.getRange() > DISTANCE_CRITIQUE_MUR_SONAR){
@@ -150,12 +139,11 @@ void prendreObjet(const String& position){
 
     // Fermeture de la pince
     envoyerTexteBluetooth("Fermeture de la pince");
-    pince.write(angleFerme);
     Serial.println("Fermeture de la pince");
-    // FERMER *
+    pince.write(angleFerme);
 
     // Surélever l'objet un petit peu
-    // LEVER(GAP_CANNETTE_ETAGERE); *
+    faireMouvement(true, GAP_CANNETTE_ETAGERE);
     envoyerTexteBluetooth("Objet acquis");
     Serial.println("Objet acquis");
     
@@ -168,7 +156,7 @@ void prendreObjet(const String& position){
     }
 
     // Descendre la pince
-    // DESCENDRE(HAUTEUR); *
+    faireMouvement(false, HAUTEURS[niveau-1] + GAP_CANNETTE_ETAGERE);
     envoyerTexteBluetooth("Pince descendue");
     Serial.println("Pince descendue");
 }
@@ -322,10 +310,6 @@ void allerACoord(const String& position){
                 AX_BuzzerOFF();
                 delay(1000);
     }
-
-    // S'aligner 
-    // CREER UNE FONCTION AVANCE(VITESSEGAUCHE, VITESSEDROITE)
-    // QUI CONTINUE A AVANCER JUSQUA NOUVEL ORDRE *
 }
 
 void retour(const String& position){
