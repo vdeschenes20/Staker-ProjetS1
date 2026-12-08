@@ -48,10 +48,9 @@ struct Seuil {
 
 
 static Seuil seuils[NB_COULEURS] = {      //NB_couleur est le nombre de couleurs à reconnaître
-{ROUGE, 659.70, 808.50, 720.90, 882.20, 432.00, 529.10},
-{JAUNE, 660.60, 807.40, 720.90, 882.20, 432.00, 529.10},
-{BLEU, 185.40, 226.60, 301.50, 368.50, 367.20, 449.90},
-{VERT, 465.30, 569.80, 579.60, 709.50, 502.20, 614.90}};
+
+{BLEU, 166.50, 226.60, 301.50, 368.50, 400.20, 460.90}};
+
 
 
 
@@ -90,6 +89,7 @@ static CouleurId voter(const CouleurId lectures[]) {
             if (lectures[j] == lectures[i]) votes++;
         }
         if (votes >= SEUIL_VOTES && lectures[i] != AUCUN) {
+            Serial.println("Couleur reconnue : " + nomCouleur(lectures[i]));
             return lectures[i];
         }
     }
@@ -173,7 +173,7 @@ void calibrerCouleur(const char* nom, int index, int duree_ms) {
 // ---------------------------------------------------------------
 void modeCalibration() {
  
-    const char* noms[NB_COULEURS] = {"ROUGE", "JAUNE", "BLEU", "VERT"};
+    const char* noms[NB_COULEURS] = { "BLEU"};
 
     for (int i = 0; i < NB_COULEURS; i++) {
         Serial.print("Place le capteur sur : ");
@@ -205,10 +205,7 @@ void modeCalibration() {
 // ---------------------------------------------------------------
 String nomCouleur(CouleurId id) {
     switch (id) {
-        case ROUGE:   return "ROUGE";
-        case JAUNE:  return "JAUNE";
         case BLEU:   return "BLEU";
-        case VERT:   return "VERT";
         default:     return "Aucune";
     }
 }

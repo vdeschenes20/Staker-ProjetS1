@@ -7,10 +7,10 @@
 // ---------------------------------------------------------------
 // CONSTANTES
 // ---------------------------------------------------------------
-#define NB_COULEURS     4    // nombre de couleurs à reconnaître
+#define NB_COULEURS     1    // nombre de couleurs à reconnaître
 #define MARGE          0.10f // marge de sécurité autour des min/max mesurés
-#define NB_LECTURES     8   // nombre de lectures pour la décision finale
-#define SEUIL_VOTES     6    // nombre de lectures identiques requis pour prendre une décision
+#define NB_LECTURES     6   // nombre de lectures pour la décision finale
+#define SEUIL_VOTES     4    // nombre de lectures identiques requis pour prendre une décision
 
 // ---------------------------------------------------------------
 // TYPES
@@ -25,10 +25,7 @@ struct Couleur {
 // Identifiant de chaque couleur
 enum CouleurId {
     AUCUN = 0,
-    ROUGE,
-    JAUNE,
     BLEU,
-    VERT
 };
 
 // ---------------------------------------------------------------
