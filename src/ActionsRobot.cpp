@@ -74,7 +74,7 @@ void laisserObjet(const String& position){
     Serial.println("Hauteur de la pince correcte, s'avancer");
     
     // Avancer avec sonar
-    while(getDistanceMoyenne() > DISTANCE_CRITIQUE_MUR_SONAR){
+    while(sonar.getRange() > DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(0.02);
     }
 
@@ -99,7 +99,7 @@ void laisserObjet(const String& position){
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
 
-    while(getDistanceMoyenne() < DISTANCE_CRITIQUE_MUR_SONAR){
+    while(sonar.getRange() < DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(-0.02);
     }
 
@@ -138,7 +138,7 @@ void prendreObjet(const String& position){
     // OUVRIR *
     
     // Avancer avec sonar
-    while(getDistanceMoyenne() > DISTANCE_CRITIQUE_MUR_SONAR){
+    while(sonar.getRange() > DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(0.02);
         Serial.println("Approche de l'étagère");
         Serial.println(sonar.getRange());
@@ -163,7 +163,7 @@ void prendreObjet(const String& position){
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
 
-    while(getDistanceMoyenne() < DISTANCE_CRITIQUE_MUR_SONAR){
+    while(sonar.getRange() < DISTANCE_MUR_LIGNE){
         Mouvement2::avance(-0.02);
     }
 
@@ -336,7 +336,7 @@ void retour(const String& position){
     // Savoir la position actuelle
     int nbLectures = 2 + getBaie(position);
 
-    while(getDistanceMoyenne() < DISTANCE_MUR_LIGNE){
+    while(sonar.getRange() < DISTANCE_MUR_LIGNE){
         Mouvement2::avance(-0.05);
     }
     Mouvement2::arretMouvement();

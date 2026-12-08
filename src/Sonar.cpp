@@ -16,9 +16,9 @@ float getDistanceSonar(){
 
 }
 int NbDonneesSonar = 4 ;
-int SommeSonar = 0;
 float getDistanceMoyenne(){
-  int Moyenne = 0;
+  float SommeSonar = 0;
+  float Moyenne = 0;
   for (int i = 0; i < NbDonneesSonar; i++) {
     SommeSonar += sonar.getRange();
   

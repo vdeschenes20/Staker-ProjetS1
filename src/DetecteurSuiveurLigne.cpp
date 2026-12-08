@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <LibRobus.h>
-#include <Mouvement2.h>
 #include <DetecteurSuiveurLigne.h>
+#include <Mouvement2.h>
 
 namespace {
 // Capteurs vus dans le sens de marche du robot.
@@ -14,9 +14,8 @@ const int SEUIL_GAUCHE = 105;
 const int SEUIL_CENTRE = 146;
 const int SEUIL_DROITE = 77;
 
-const float VITESSE_AVANCE = 0.23f;
-const float VITESSE_INTERIEURE = 0.12f;
-const float VITESSE_EXTERIEURE = 0.12f;
+const float VITESSE_INTERIEURE = 0.1f;
+const float VITESSE_EXTERIEURE = 0.1f;
 
 enum Direction { TOUT_DROIT, GAUCHE, DROITE };
 Direction dernierVirage = TOUT_DROIT;
@@ -185,7 +184,7 @@ void suivreLigne() {
       break;
       
     case 2:   // ligne centrée (capteur centre seul)
-      Mouvement2::avance(0.5f);
+      Mouvement2::avance(0.4f);
                 Serial.println("avance");
 
       break;
