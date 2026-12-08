@@ -26,8 +26,11 @@ void setup() {
   BoardInit();
   Serial.begin(9600);
   initialiserCapteurCouleur();
+<<<<<<< HEAD
 
   
+=======
+>>>>>>> 26ca99210378cf6871407e9b551ac9dd53a8cab3
   initialiserSuiveurLigne();
   reinitialiserSuiveurLigne();
 
