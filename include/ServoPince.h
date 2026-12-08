@@ -1,11 +1,11 @@
 #include <Arduino.h>
-#include <Servo.h>
+#include <MegaServo/MegaServo.h>
 
-const int SERVO_PIN = 7;
+const int SERVO_PIN = 5;
 
-const int angleOuvert = 90;  // À ajuster avec nouvelle pince
-const int angleFerme = 60;  // À ajuster avec nouvelle pince
+const int angleOuvert = 50;  // À ajuster avec nouvelle pince
+const int angleFerme = 12;  // À ajuster avec nouvelle pince
 
-extern Servo pince;
+extern MegaServo pince;
 
 void setupServoPince();

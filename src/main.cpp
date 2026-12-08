@@ -11,6 +11,7 @@
 #include "Sonar.h"
 #include "SRF04Sonar.h"
 #include "LibRobus.h"
+#include "ServoPince.h"
 
 
 // Variables d'origine. Les compteurs restent disponibles pour les essais D2/D3.
@@ -25,15 +26,10 @@ int nb2 = 25;
 void setup() {
   BoardInit();
   Serial.begin(9600);
+  setupServoPince();
   initialiserCapteurCouleur();
-<<<<<<< HEAD
-
-  
-=======
->>>>>>> 26ca99210378cf6871407e9b551ac9dd53a8cab3
   initialiserSuiveurLigne();
   reinitialiserSuiveurLigne();
-
   initialiserBluetooth();
   pinMode(2, INPUT);
   pinMode(3, INPUT);
