@@ -15,3 +15,4 @@ const float DIST_LIMITE = 15; // Valeur du treshold de proximité en cm.
 bool mesureSonar();
 
 float getDistanceSonar();
+float getDistanceMoyenne();

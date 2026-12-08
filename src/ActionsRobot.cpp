@@ -18,6 +18,8 @@
 #include "LibRobus.h"
 #include "Mouvement.h"
 #include "Mouvement2.h"
+#include "ServoPince.h"
+
 
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
@@ -72,7 +74,7 @@ void laisserObjet(const String& position){
     Serial.println("Hauteur de la pince correcte, s'avancer");
     
     // Avancer avec sonar
-    while(getDistanceSonar() > DISTANCE_CRITIQUE_MUR_SONAR){
+    while(getDistanceMoyenne() > DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(0.02);
     }
 
@@ -97,13 +99,14 @@ void laisserObjet(const String& position){
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
 
-    while(getDistanceSonar() < DISTANCE_CRITIQUE_MUR_SONAR){
+    while(getDistanceMoyenne() < DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(-0.02);
     }
 
     Mouvement2::arretMouvement();
 
     // Fermeture de la pince
+    pince.write(angleFerme);
     envoyerTexteBluetooth("Fermeture de la pince");
     Serial.println("Fermeture de la pince");
     // FERMER *
@@ -135,8 +138,10 @@ void prendreObjet(const String& position){
     // OUVRIR *
     
     // Avancer avec sonar
-    while(getDistanceSonar() > DISTANCE_CRITIQUE_MUR_SONAR){
+    while(getDistanceMoyenne() > DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(0.02);
+        Serial.println("Approche de l'étagère");
+        Serial.println(sonar.getRange());
     }
 
     envoyerTexteBluetooth("Distance atteinte");
@@ -145,6 +150,7 @@ void prendreObjet(const String& position){
 
     // Fermeture de la pince
     envoyerTexteBluetooth("Fermeture de la pince");
+    pince.write(angleFerme);
     Serial.println("Fermeture de la pince");
     // FERMER *
 
@@ -157,7 +163,7 @@ void prendreObjet(const String& position){
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
 
-    while(getDistanceSonar() < DISTANCE_CRITIQUE_MUR_SONAR){
+    while(getDistanceMoyenne() < DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(-0.02);
     }
 
@@ -330,7 +336,7 @@ void retour(const String& position){
     // Savoir la position actuelle
     int nbLectures = 2 + getBaie(position);
 
-    while(getDistanceSonar() < DISTANCE_MUR_LIGNE){
+    while(getDistanceMoyenne() < DISTANCE_MUR_LIGNE){
         Mouvement2::avance(-0.05);
     }
     Mouvement2::arretMouvement();

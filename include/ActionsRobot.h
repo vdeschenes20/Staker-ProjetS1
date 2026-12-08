@@ -4,7 +4,7 @@
 
 const float DISTANCE_CRITIQUE_MUR_SONAR = 6.95f;
 const float DISTANCE_MUR_LIGNE = 19.5f;
-static constexpr unsigned long DELAI_DETECTION = 4000UL;
+static constexpr unsigned long DELAI_DETECTION = 6000UL;
 
 /*
  * Projet Stack3r | Équipe P13

@@ -13,4 +13,19 @@ bool mesureSonar() {
 
 float getDistanceSonar(){
   return sonar.getRange();
+
+}
+int NbDonneesSonar = 4 ;
+int SommeSonar = 0;
+float getDistanceMoyenne(){
+  int Moyenne = 0;
+  for (int i = 0; i < NbDonneesSonar; i++) {
+    SommeSonar += sonar.getRange();
+  
+  }
+
+  Moyenne = SommeSonar / NbDonneesSonar;
+
+  Serial.println(Moyenne);
+  return Moyenne;
 }

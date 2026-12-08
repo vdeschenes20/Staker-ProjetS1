@@ -48,7 +48,7 @@ struct Seuil {
 
 
 static Seuil seuils[NB_COULEURS] = {  // NB_couleurs est le nombre de couleurs à reconnaître
-    {BLEU, 166.50f, 226.60f, 301.50f, 368.50f, 400.20f, 460.90f}
+    {BLEU, 412.50f, 619.60f, 691.50f, 1039.50f, 736.20f, 1106.90f}
 };
 
 

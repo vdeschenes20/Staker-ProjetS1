@@ -38,9 +38,9 @@ void setup() {
   setupDELrgb();
 
   Serial.begin(9600);
+
 allerACoord("1.1.1");
-laisserObjet("1.1.1");
-retour("1.1.1");
+prendreObjet("1.1.1");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
