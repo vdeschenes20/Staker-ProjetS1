@@ -18,7 +18,7 @@
 #include "LibRobus.h"
 #include "Mouvement.h"
 #include "Mouvement2.h"
-#include "ServoPince.h"
+#include "Pince_servo.h"
 
 
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
