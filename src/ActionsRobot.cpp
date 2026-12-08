@@ -1,3 +1,4 @@
+
 /*
  * Projet Stack3r | Équipe P13
  * ActionsRobot.cpp | Intégration du déplacement et de la pince
@@ -34,20 +35,22 @@ bool allerPlacer(const String& numero, const String& type, const String& positio
 }
 
 bool allerChercher(const String& numero, const String& type, const String& position,
-                   const String& etat) {   
+                   const String& etat) {
     allerACoord(position);
     prendreObjet(position);
     retour(position);
     
     // Déposer l'objet au plus bas
     envoyerTexteBluetooth("Deposer l'objet");
+    Serial.println("Deposer l'objet");
     // DESCENDRE(GAP_CANNETTE_ETAGERE); *
 
     // Ouverture de la pince
     envoyerTexteBluetooth("Ouverture de la pince");
+    Serial.println("Ouverture de la pince");
     // OUVRIR *
 
-    // Laisser l'objet de stabiliser
+    // Laisser l'objet se stabiliser
     delay(2500);
 }
 
@@ -55,6 +58,8 @@ void laisserObjet(const String& position){
     int niveau = getNiveau(position);
 
     envoyerTexteBluetooth("Alignement correct, monter la pince");
+    Serial.println("Alignement correct, monter la pince");
+
     // Lever la pince
     if(niveau == 0){
         // LEVER(HAUTEUR + GAP_CANNETTE_ETAGERE); *
@@ -64,6 +69,7 @@ void laisserObjet(const String& position){
     }
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, s'avancer");
+    Serial.println("Hauteur de la pince correcte, s'avancer");
     
     // Avancer avec sonar
     while(getDistanceSonar() > DISTANCE_CRITIQUE_MUR_SONAR){
@@ -71,38 +77,47 @@ void laisserObjet(const String& position){
     }
 
     envoyerTexteBluetooth("Distance atteinte");
+    Serial.println("Distance atteinte");
     Mouvement2::arretMouvement();
 
     // Déposer l'objet au plus bas
     envoyerTexteBluetooth("Deposer l'objet");
+    Serial.println("Deposer l'objet");
     // DESCENDRE(GAP_CANNETTE_ETAGERE); *
 
     // Ouverture de la pince
     envoyerTexteBluetooth("Ouverture de la pince");
+    Serial.println("Ouverture de la pince");
     // OUVRIR *
 
-    // Laisser l'objet de stabiliser
+    // Laisser l'objet se stabiliser
     delay(2500);
     
     // Reculer avec sonar
     envoyerTexteBluetooth("Recul");
+    Serial.println("Recul");
+
     while(getDistanceSonar() < DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(-0.02);
     }
 
     // Fermeture de la pince
     envoyerTexteBluetooth("Fermeture de la pince");
+    Serial.println("Fermeture de la pince");
     // FERMER *
 
     // Descendre la pince
     // DESCENDRE(HAUTEUR); *
     envoyerTexteBluetooth("Pince descendue");
+    Serial.println("Pince descendue");
 }
 
 void prendreObjet(const String& position){
     int niveau = getNiveau(position);
 
     envoyerTexteBluetooth("Alignement correct, monter la pince");
+    Serial.println("Alignement correct, monter la pince");
+
     // Lever la pince
     if(niveau == 0){
         // LEVER(HAUTEUR); *
@@ -112,6 +127,8 @@ void prendreObjet(const String& position){
     }
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, ouverture de la pince");
+    Serial.println("Hauteur de la pince correcte, ouverture de la pince");
+
     // Ouverture de la pince
     // OUVRIR *
     
@@ -121,18 +138,23 @@ void prendreObjet(const String& position){
     }
 
     envoyerTexteBluetooth("Distance atteinte");
+    Serial.println("Distance atteinte");
     Mouvement2::arretMouvement();
 
     // Fermeture de la pince
     envoyerTexteBluetooth("Fermeture de la pince");
+    Serial.println("Fermeture de la pince");
     // FERMER *
 
     // Surélever l'objet un petit peu
     // LEVER(GAP_CANNETTE_ETAGERE); *
     envoyerTexteBluetooth("Objet acquis");
+    Serial.println("Objet acquis");
     
     // Reculer avec sonar
     envoyerTexteBluetooth("Recul");
+    Serial.println("Recul");
+
     while(getDistanceSonar() < DISTANCE_CRITIQUE_MUR_SONAR){
         Mouvement2::avance(-0.02);
     }
@@ -140,6 +162,7 @@ void prendreObjet(const String& position){
     // Descendre la pince
     // DESCENDRE(HAUTEUR); *
     envoyerTexteBluetooth("Pince descendue");
+    Serial.println("Pince descendue");
 }
 
 void arretObstacle(){
@@ -147,15 +170,22 @@ void arretObstacle(){
     bool okBouton = false;
 
     envoyerTexteBluetooth("Obstacle !");
+    Serial.println("Obstacle !");
     set_DELrgb_color(255, 255, 0);
+
     Mouvement2::arreturgence(7);
 
+    /*
     // Attendre signaux départ
     while(mesureSonar() || !okBouton || !okBluetooth){
         // okBluetooth = QQCHOSE; *
         // okBouton = QQCHOSEDAUTRE; *
-    }
+    }*/
+
+    delay(5000);
+
     envoyerTexteBluetooth("Reprise de l'activite");
+    Serial.println("Reprise de l'activite");
     set_DELrgb_color(0, 0, 255);
 }
 
@@ -167,52 +197,75 @@ void allerACoord(const String& position){
     int rangee = getRangee(position);
     int baie = getBaie(position);
 
+    Serial.println(rangee, baie);
+
     // Savoir la position actuelle
     int nbLectures = 0;
     
     envoyerTexteBluetooth("En route");
-    Serial.println("en route");
-    // Se rendre jusqu'à jonction
+    Serial.println("En route");
 
+    // Se rendre jusqu'à jonction
     // Ne pas virer au même endroit en fonction de la rangée
     if(rangee == 1) {
+        bool etaitBleu = false;
+
         while (nbLectures < 1){
             if(mesureSonar()) arretObstacle();
             suivreLigne();
-            if (mesurerCouleur() != AUCUN) {
+
+            bool estBleu = mesurerCouleur() == BLEU;
+
+            if(estBleu && !etaitBleu){
                 nbLectures++;
-                Serial.println("couleur");
             }
+
+            etaitBleu = estBleu;
         }
     }
     else if (rangee == 2 || rangee == 3){
+        bool etaitBleu = false;
+
         while (nbLectures < 2){
             if(mesureSonar()) arretObstacle();
             suivreLigne();
-            if (mesurerCouleur() != AUCUN)  {
+
+            bool estBleu = mesurerCouleur() == BLEU;
+
+            if(estBleu && !etaitBleu){
                 nbLectures++;
-                Serial.println("couleur");
             }
+
+            etaitBleu = estBleu;
         }
     }
     else {
+        bool etaitBleu = false;
+
         while (nbLectures < 3){
             if(mesureSonar()) arretObstacle();
             suivreLigne();
-            if (mesurerCouleur() != AUCUN)  {
+
+            bool estBleu = mesurerCouleur() == BLEU;
+
+            if(estBleu && !etaitBleu){
                 nbLectures++;
-                Serial.println("couleur");
             }
+
+            etaitBleu = estBleu;
         }
     }
 
     // Arrêt du suiveur de ligne
     Mouvement2::arreturgence(4.5f);
     envoyerTexteBluetooth("Arret du suiveur de ligne");
+    Serial.println("Arret du suiveur de ligne");
     
     // Jonctions
     if (rangee <= 3) {
         envoyerTexteBluetooth("Virage a gauche");
+        Serial.println("Virage a gauche");
+
         MOTOR_SetSpeed(RIGHT, 0.1f);
         delay(1000);
         MOTOR_SetSpeed(LEFT, 0.1f);
@@ -222,7 +275,7 @@ void allerACoord(const String& position){
     }
     
     // Se rendre à la baie
-    nbLectures == 0;
+    nbLectures = 0;
 
     while (nbLectures < baie){
         if(mesureSonar()) arretObstacle();
@@ -233,6 +286,7 @@ void allerACoord(const String& position){
     // Arrêt du suiveur de ligne
     Mouvement2::arreturgence(3.0f);
     envoyerTexteBluetooth("Arret du suiveur de ligne : Arrive a destination");
+    Serial.println("Arret du suiveur de ligne : Arrive a destination");
 
     // Rotation face à baie
     if(rangee % 2 == 0){
@@ -243,6 +297,7 @@ void allerACoord(const String& position){
     }
     
     envoyerTexteBluetooth("Rotation effectuee, s'avancer");
+    Serial.println("Rotation effectuee, s'avancer");
     
     // S'avancer vers la baie
     while (mesurerCouleur() == AUCUN){
@@ -252,11 +307,16 @@ void allerACoord(const String& position){
 
     // Arrêt 
     Mouvement2::arreturgence(1.0f);
+
     envoyerTexteBluetooth("Arret");
+    Serial.println("Arret");
+
     envoyerTexteBluetooth("Alignement");
+    Serial.println("Alignement");
 
     // S'aligner 
-    // CREER UNE FONCTION AVANCE(VITESSEGAUCHE, VITESSEDROITE) QUI CONTINUE A AVANCER JUSQUA NOUVEL ORDRE *
+    // CREER UNE FONCTION AVANCE(VITESSEGAUCHE, VITESSEDROITE)
+    // QUI CONTINUE A AVANCER JUSQUA NOUVEL ORDRE *
 }
 
 void retour(const String& position){
@@ -268,6 +328,8 @@ void retour(const String& position){
     int nbLectures = 2 + getBaie(position);
 
     envoyerTexteBluetooth("En route");
+    Serial.println("En route");
+
     // Se rendre jusqu'à jonction
     while (nbLectures > 1){
         if(mesureSonar()) arretObstacle();
@@ -278,10 +340,12 @@ void retour(const String& position){
     // Jonction
     if (rangee <= 1) {
         envoyerTexteBluetooth("Virage a gauche");
+        Serial.println("Virage a gauche");
         // TOURNER A GAUCHE *
     }
     else if (rangee >= 2) {
         envoyerTexteBluetooth("Virage a droite");
+        Serial.println("Virage a droite");
         // TOURNER A DROITE *
     }
 
@@ -292,6 +356,7 @@ void retour(const String& position){
     }
 
     envoyerTexteBluetooth("Arrive a destination");
+    Serial.println("Arrive a destination");
 }
 
 int getRangee(const String& p_position){

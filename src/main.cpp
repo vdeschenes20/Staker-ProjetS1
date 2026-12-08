@@ -39,8 +39,9 @@ void setup() {
   
 
   Serial.println("debut");
+  Serial.begin(9600);
 
-  allerACoord("2.2.1");
+  allerACoord("1.2.1");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.

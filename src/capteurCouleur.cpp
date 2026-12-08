@@ -48,10 +48,10 @@ struct Seuil {
 
 
 static Seuil seuils[NB_COULEURS] = {      //NB_couleur est le nombre de couleurs à reconnaître
-{ROUGE, 459.00, 562.10, 282.60, 345.40, 279.90, 342.10},
-{JAUNE, 729.00, 897.60, 786.60, 966.90, 453.60, 556.60},
-{BLEU, 195.30, 238.70, 317.70, 389.40, 390.60, 477.40},
-{VERT, 234.90, 288.20, 494.10, 605.00, 376.20, 460.90}};
+{ROUGE, 659.70, 808.50, 720.90, 882.20, 432.00, 529.10},
+{JAUNE, 660.60, 807.40, 720.90, 882.20, 432.00, 529.10},
+{BLEU, 185.40, 226.60, 301.50, 368.50, 367.20, 449.90},
+{VERT, 465.30, 569.80, 579.60, 709.50, 502.20, 614.90}};
 
 
 
@@ -66,9 +66,9 @@ CouleurId identifierCouleur(Couleur m) {
     for (int i = 0; i < NB_COULEURS; i++) {
         if (m.R >= seuils[i].minR && m.R <= seuils[i].maxR &&
             m.G >= seuils[i].minG && m.G <= seuils[i].maxG &&
-            m.B >= seuils[i].minB && m.B <= seuils[i].maxB) {
+            m.B >= seuils[i].minB && m.B <= seuils[i].maxB) {/*
             Serial.print("Couleur reconnue : ");
-            Serial.println(nomCouleur(seuils[i].id));
+            Serial.println(nomCouleur(seuils[i].id));*/
             return seuils[i].id;
             
         }
@@ -90,12 +90,10 @@ static CouleurId voter(const CouleurId lectures[]) {
             if (lectures[j] == lectures[i]) votes++;
         }
         if (votes >= SEUIL_VOTES && lectures[i] != AUCUN) {
-            Serial.println("lecture");
             return lectures[i];
         }
     }
     
-    Serial.println("aucun");
     return AUCUN;
 }
 
