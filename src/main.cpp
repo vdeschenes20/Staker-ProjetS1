@@ -2,6 +2,7 @@
 #include "Pince_servo.h"
 #include "DelRGB.h"
 #include "SRF04Sonar.h"
+#include "Bouton.h"
 
 SRF04Sonar sonar;
 const uint8_t ECHO_PIN = 42;
@@ -12,6 +13,7 @@ void setup() {
   Serial.begin(9600);
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
+  boutonInit();
 }
 
 /*void loop() {
@@ -30,7 +32,12 @@ void setup() {
   */
 
 void loop() {
-  float distance = sonar.getRange();
-  Serial.println(distance);
-  delay(250);
+  if (toggleBouton()) {
+    Serial.print("Bouton ON");
+    delay(100);
+  }
+  if (not toggleBouton()) {
+    Serial.print("Bouton OFF");
+    delay(100);
+  }
 }

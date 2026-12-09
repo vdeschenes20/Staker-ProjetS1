@@ -8,7 +8,7 @@ void setupPinceMat() {
   pince.attach(brocheServo);
   pince.write(angleOuvert);
   pinMode(ENABLE_PIN, OUTPUT);
-  miseazero();
+  //miseazero();
   disableMoteur(); 
 }
 
