@@ -37,23 +37,30 @@ float distance_mur_ligne = 0.0f;
 void ScannerMur() {
 
     // Tourne vers la droite
-    Mouvement2::tourne(30,30);
+    Mouvement2::tourne(30,20);
   
     // Prise des mesures de la distance 
-    for (int i = 0; i < -4*AngleScan; i++) {
+    for (int i = 0; i < 100; i++) {
   
-        if (sonar.getRange() < MurMinDist) {
-            MurMinDist = sonar.getRange(), PositionMin = i/2; }
+        float distance = sonar.getRange();
+        Serial.print("Distance: ");
+        Serial.println(distance);
+        if (distance < MurMinDist) {
+            MurMinDist = distance;
+            PositionMin = i;
+        }
 
-        if (sonar.getRange() > MurMinDist+1) {
-            break; }
+        if ((distance > MurMinDist+1.5) && (distance < 40)) {
+            Serial.println("Distance trop grande, on arrête le scan");
+            break;
+        }
 
-        Mouvement2::tourne(-0.5,15);
-        AngleParcouru = i/2 ; 
+        Mouvement2::tourne(-2,15);
+        AngleParcouru = i+1.5; 
     }   
 
     // Retourne à la position minimale
-    Mouvement2::tourne(AngleParcouru-PositionMin, 2);
+    Mouvement2::tourne(AngleParcouru-PositionMin, 10);
 }
 
 bool allerPlacer(const String& numero, const String& type, const String& position,
