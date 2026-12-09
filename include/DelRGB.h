@@ -6,3 +6,4 @@ const uint8_t BLUE_PIN = 24;
 
 void set_DELrgb_color(uint8_t r, uint8_t g, uint8_t b);
 void setupDELrgb();
+void flash_DELrgb_color(uint8_t r, uint8_t g, uint8_t b);
