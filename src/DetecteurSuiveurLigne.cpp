@@ -214,11 +214,10 @@ bool ligneCentree() {
   return (detecterPositionRobot() & 2) != 0;
 }
 
-void suivreLigne() {
+bool suivreLigne() {
   const unsigned long maintenant = millis();
   if (pidInitialise && (maintenant - dernierTempsMs < PERIODE_PID_MS)) {
-    Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
-    return;
+    return Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
   }
 
   const bool nouveauDepart = !pidInitialise || (maintenant - dernierTempsMs > DELAI_REINIT_PID_MS);
@@ -256,8 +255,7 @@ void suivreLigne() {
     vitesseCibleMs = VITESSE_RECHERCHE_MS;
     // Convention Mouvement2 : omega > 0 tourne à gauche (antihoraire), omega < 0 à droite.
     omegaCibleDegS = (recherche == GAUCHE) ? OMEGA_RECHERCHE_DEG_S : -OMEGA_RECHERCHE_DEG_S;
-    Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
-    return;
+    return Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
   }
 
   // Erreur continue dans [-1.0 (ligne à gauche) .. +1.0 (ligne à droite)].
@@ -301,5 +299,5 @@ void suivreLigne() {
   vitesseCibleMs = VITESSE_BASE_MS - REDUCTION_VITESSE_VIRAGE * (erreurUtile * erreurUtile);
   omegaCibleDegS = -correctionDegS;
 
-  Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
+  return Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
 }
