@@ -14,9 +14,8 @@ const int SEUIL_GAUCHE = 105;
 const int SEUIL_CENTRE = 146;
 const int SEUIL_DROITE = 77;
 
-const float VITESSE_AVANCE = 0.23f;
-const float VITESSE_INTERIEURE = 0.12f;
-const float VITESSE_EXTERIEURE = 0.12f;
+const float VITESSE_INTERIEURE = 0.10f;
+const float VITESSE_EXTERIEURE = 0.10f;
 
 enum Direction { TOUT_DROIT, GAUCHE, DROITE };
 Direction dernierVirage = TOUT_DROIT;
@@ -175,46 +174,46 @@ void suivreLigne() {
       } else {
         rouler(0.19f, 0.08f);
       }
-          Serial.println("perdu");
+          // Serial.println("perdu");
       break;
     }
     case 1:     //virage à droite fort (capteur droit seul)
       dernierVirage = DROITE;
       rouler(VITESSE_EXTERIEURE, -VITESSE_INTERIEURE);
-                Serial.println("droit fort");
+                // Serial.println("droit fort");
       break;
       
     case 2:   // ligne centrée (capteur centre seul)
       Mouvement2::avance(0.5f);
-                Serial.println("avance");
+                // Serial.println("avance");
 
       break;
 
     case 3:  // virage à droite léger (capteur centre et droit)
       dernierVirage = DROITE;
       rouler(0.1f, -0.1f);
-                Serial.println("droit");
+                // Serial.println("droit");
       break;
     case 4:   // virage à gauche fort (capteur gauche seul)
       dernierVirage = GAUCHE;
       rouler(-VITESSE_INTERIEURE, VITESSE_EXTERIEURE);
-                Serial.println("gauche fort");
+                // Serial.println("gauche fort");
       break;
 
     case 5:     // traverser droit. (capteur gauche et droit)
       Mouvement2::avance(0.5f);
-                Serial.println("avance2");
+                // Serial.println("avance2");
       break;
 
     case 6:  // virage à gauche léger (capteur gauche et centre)
       dernierVirage = GAUCHE;
       rouler(-0.1f, 0.1f);
-                Serial.println("gauche");
+                // Serial.println("gauche");
       break;
 
     case 7:  // avance (tous les capteurs actifs)
       Mouvement2::avance(0.5f);
-                  Serial.println("avance 3");
+                  // Serial.println("avance 3");
 
       break;
   }
