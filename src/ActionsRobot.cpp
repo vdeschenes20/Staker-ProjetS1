@@ -167,7 +167,7 @@ void arretObstacle(){
 
     envoyerTexteBluetooth("Obstacle !");
     Serial.println("Obstacle !");
-    set_DELrgb_color(255, 255, 0);
+    set_DELrgb_color(255, 0, 0);    //rouge
 
     Mouvement2::arreturgence(7);
 
@@ -182,12 +182,12 @@ void arretObstacle(){
 
     envoyerTexteBluetooth("Reprise de l'activite");
     Serial.println("Reprise de l'activite");
-    set_DELrgb_color(0, 0, 255);
+    set_DELrgb_color(0, 255, 0);    //vert
 }
 
 void allerACoord(const String& position){
 
-    set_DELrgb_color(0, 0, 255);
+    set_DELrgb_color(255, 255, 0);  //jaune
 
     // Savoir où aller
     int rangee = getRangee(position);
@@ -214,6 +214,10 @@ void allerACoord(const String& position){
 
             bool estBleu = mesurerCouleur() == BLEU;
 
+            if (estBleu) {
+                set_DELrgb_color(0, 0, 255);    //bleu
+                }
+
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
                 nbLectures++;
                 AX_BuzzerON();
@@ -231,6 +235,10 @@ void allerACoord(const String& position){
             suivreLigne();
 
             bool estBleu = mesurerCouleur() == BLEU;
+           
+            if (estBleu) {
+                set_DELrgb_color(0, 0, 255);    //bleu
+                }
 
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
                 nbLectures++;

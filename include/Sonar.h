@@ -5,8 +5,8 @@
 
 
 // put function declarations here:
-const uint8_t ECHO_PIN = 7;
-const uint8_t TRIG_PIN = 8;
+const uint8_t ECHO_PIN = 42;
+const uint8_t TRIG_PIN = 43;
 
 extern SRF04Sonar sonar;
 
