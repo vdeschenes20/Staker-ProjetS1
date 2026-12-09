@@ -5,9 +5,12 @@
 #include "ActionsRobot.h"
 #include "Mouvement2.h"
 
+#ifndef ROBUS_BLUETOOTH_PORT
+#define ROBUS_BLUETOOTH_PORT Serial2
+#endif
+
 namespace {
-// HC-05 sur UART2 dans le projet principal.
-HardwareSerial& portBluetooth = Serial2;
+HardwareSerial& portBluetooth = ROBUS_BLUETOOTH_PORT;
 constexpr unsigned long DEBIT = 9600;
 constexpr unsigned int MAX_LIGNE = 200;
 constexpr uint8_t NOMBRE_COPIES = 3;

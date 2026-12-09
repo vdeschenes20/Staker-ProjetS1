@@ -38,9 +38,10 @@ Le robot refuse les opérations qui ciblent une position ambiguë.
 Protocole du programme Mega dans Staker-ProjetS1
 ------------------------------------------------
 Une ligne UTF-8 par message. | sépare les champs. Fin de ligne \n ou \r\n.
-Sur la branche inventaire, l'environnement megaatmega2560 de Staker-ProjetS1
-utilise Serial2 à 9600. Le lecteur de carte SD utilise CS sur D48.
-Le programme de banc bluetooth_test de Robus utilise Serial1.
+Le profil PlatformIO par défaut, megaatmega2560_serial1, utilise Serial1
+sur D18 (TX1) et D19 (RX1). Le profil megaatmega2560 utilise Serial2 sur
+D16 (TX2) et D17 (RX2). Le débit est de 9600 bauds dans les deux cas.
+Le lecteur de carte SD utilise CS sur D48.
 Le Bluetooth transporte les commandes. Le robot valide et écrit le CSV.
 STOCKER et RECUPERER peuvent lancer les mouvements de dépôt et de retrait.
 

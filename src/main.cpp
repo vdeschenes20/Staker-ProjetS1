@@ -21,8 +21,7 @@ int nb2 = 25;
 
 
 // Démarre le journal USB et le lecteur de commandes du HC-05.
-// Bluetooth.cpp configure Serial2. Éviter BluetoothInit() de LibRobus,
-// qui reconfigure Serial2 à un autre débit.
+// Bluetooth.cpp configure le port choisi dans platformio.ini à 9600 bauds.
 void setup() {
   BoardInit();
   Serial.begin(9600);
