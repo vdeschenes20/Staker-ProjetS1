@@ -21,6 +21,10 @@
 #include "Pince_servo.h"
 
 
+float MurMinDist = 99999;
+int PositionMin = 0;
+int AngleParcouru = 0;
+
 float distance_mur_ligne = 0.0f;
 
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
@@ -30,6 +34,27 @@ float distance_mur_ligne = 0.0f;
 // Le CSV est modifié seulement après true.
 // Pour un trajet long, prévoir une machine à états pour continuer à lire
 // la manette et l'arrêt. Ces fonctions synchrones servent au test.
+void ScannerMur() {
+
+    // Tourne vers la droite
+    Mouvement2::tourne(30,30);
+  
+    // Prise des mesures de la distance 
+    for (int i = 0; i < -4*AngleScan; i++) {
+  
+        if (sonar.getRange() < MurMinDist) {
+            MurMinDist = sonar.getRange(), PositionMin = i/2; }
+
+        if (sonar.getRange() > MurMinDist+1) {
+            break; }
+
+        Mouvement2::tourne(-0.5,15);
+        AngleParcouru = i/2 ; 
+    }   
+
+    // Retourne à la position minimale
+    Mouvement2::tourne(AngleParcouru-PositionMin, 2);
+}
 
 bool allerPlacer(const String& numero, const String& type, const String& position,
                  const String& etat) {
