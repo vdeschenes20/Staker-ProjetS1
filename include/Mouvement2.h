@@ -6,6 +6,7 @@ namespace Mouvement2 {
 // avance() doit être appelée régulièrement pendant un même déplacement.
 // tourne() et arreturgence() sont bloquantes.
 bool avance(float vitesse);                         // m/s, signe = sens
+bool piloter(float vitesse, float omega_deg_s);     // m/s, degrés/s (+ antihoraire/gauche)
 bool tourne(float angle, float vitesse_angulaire);  // degrés, degrés/s
 bool arreturgence(float distance);                   // cm
 bool avanceDistance(float distance, float vitesse); // cm, m/s

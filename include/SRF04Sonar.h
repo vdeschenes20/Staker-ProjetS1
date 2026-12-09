@@ -26,9 +26,17 @@ class SRF04Sonar
 
     /** Method to pulse sonar and compute the range according to delay
 
-    @return estimated distance
+    @return estimated distance in cm (0 if timeout)
     */
     float getRange();
+
+    /** Method to pulse sonar with an explicit timeout
+
+    @param timeoutUs
+    Max echo wait time in microseconds
+    @return estimated distance in cm (0 if timeout)
+    */
+    float getRange(unsigned long timeoutUs);
 
   private:
     uint8_t ECHO_PIN; // Pin number for pulsing

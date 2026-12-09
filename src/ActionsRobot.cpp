@@ -266,7 +266,7 @@ void allerACoord(const String& position){
                 set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
-            if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
+            if(estBleu && millis() - temps_derniere_detection > delaiDetection){
                 nbLectures++;
                 AX_BuzzerON();
                 delay(50);
@@ -288,7 +288,7 @@ void allerACoord(const String& position){
                 set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
-            if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
+            if(estBleu && millis() - temps_derniere_detection > delaiDetection){
                 nbLectures++;
                 AX_BuzzerON();
                 delay(50);
@@ -311,7 +311,6 @@ void allerACoord(const String& position){
         envoyerTexteBluetooth("Virage a gauche");
         Serial.println("Virage a gauche");
 
-        delay(50);
         Mouvement2::tourne(60.0f, 30.0f);
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
         while(mesures.centre <= 146) {
@@ -334,7 +333,8 @@ void allerACoord(const String& position){
 
         bool estBleu = mesurerCouleur() == BLEU;
 
-        if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION && accepterDetection){
+        if(estBleu && millis() - temps_derniere_detection > delaiDetection && accepterDetection){
+            if(nbLectures==0) delaiDetection= 2000UL;
             nbLectures++;
             AX_BuzzerON();
             delay(50);
@@ -361,7 +361,7 @@ void allerACoord(const String& position){
     envoyerTexteBluetooth("Rotation effectuee, s'avancer");
     Serial.println("Rotation effectuee, s'avancer");
 
-    ScannerMur();
+    // ScannerMur();
 }
 
 void retour(const String& position){

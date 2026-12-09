@@ -40,7 +40,7 @@ void setup() {
   //ScannerMur();
   //pince.write(angleOuvert);
 
- allerChercher("ca", "cest", "1.1.1", "inutile");
+ allerChercher("ca", "cest", "1.3.2", "inutile");
 
 }
 

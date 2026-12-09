@@ -11,8 +11,11 @@ Adafruit_TCS34725 capteur = Adafruit_TCS34725(
     TCS34725_GAIN_4X
 );
 
+bool capteurInitialise = false;
+
 bool initialiserCapteurCouleur() {
-    return capteur.begin();
+    capteurInitialise = capteur.begin();
+    return capteurInitialise;
 }
 
 //---------------------------------------------------------------
@@ -97,22 +100,47 @@ static CouleurId voter(const CouleurId lectures[]) {
     return AUCUN;
 }
 
-// Prend UNE mesure par appel et la met dans un buffer circulaire
-// (la nouvelle remplace la plus ancienne).
+// Lecture non bloquante des registres RGB (le TCS34725 intègre en continu
+// toutes les 50.4 ms en arrière-plan une fois initialisé).
+static Couleur lireCapteurRapide() {
+    Couleur c = {0.0f, 0.0f, 0.0f};
+    if (!capteurInitialise) return c;
+    c.R = capteur.read16(TCS34725_RDATAL);
+    c.G = capteur.read16(TCS34725_GDATAL);
+    c.B = capteur.read16(TCS34725_BDATAL);
+    return c;
+}
+
+// Prend UNE mesure toutes les ~55 ms (sans bloquer le suivi de ligne avec delay)
+// et la met dans un buffer circulaire.
 // Retourne la couleur qui a au moins SEUIL_VOTES votes sur les
 // NB_LECTURES dernières mesures, sinon AUCUN.
 CouleurId mesurerCouleur() {
     static CouleurId lectures[NB_LECTURES];
     static int index = 0;   // où écrire la prochaine mesure
     static int nb = 0;      // combien de mesures valides au départ
+    static unsigned long derniereLectureMs = 0UL;
+    static CouleurId derniereDecision = AUCUN;
+    static bool dejaLu = false;
 
-    lectures[index] = identifierCouleur(lireCapteur());
+    const unsigned long maintenant = millis();
+    if (dejaLu && (maintenant - derniereLectureMs < 55UL)) {
+        return derniereDecision;
+    }
+    dejaLu = true;
+    derniereLectureMs = maintenant;
+
+    lectures[index] = identifierCouleur(lireCapteurRapide());
     index = (index + 1) % NB_LECTURES;
 
     if (nb < NB_LECTURES) nb++;
-    if (nb < NB_LECTURES) return AUCUN;   // buffer pas encore plein
+    if (nb < NB_LECTURES) {
+        derniereDecision = AUCUN;
+        return AUCUN;   // buffer pas encore plein
+    }
 
-    return voter(lectures);
+    derniereDecision = voter(lectures);
+    return derniereDecision;
 }
 
 

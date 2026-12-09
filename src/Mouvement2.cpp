@@ -163,11 +163,12 @@ struct Local {
     PID pidG, pidD;
 };
 Local local;
-enum class Mode { Aucun, Avance, Distance, Rotation, Freinage };
+enum class Mode { Aucun, Avance, Pilotage, Distance, Rotation, Freinage };
 Mode mode = Mode::Aucun;
 Etat resultat = Etat::Inactif;
 bool (*conditionArret)() = nullptr;
 float vReference = 0.0f;
+float omegaReference = 0.0f;
 
 void moteurs(float g, float d) {
     MOTOR_SetSpeed(LEFT, SIGNE_MOTEUR_G * borne(g, -PWM_MAX, PWM_MAX));
@@ -178,6 +179,7 @@ void finir(Etat e) {
     local.pidG.reset(local.vG);
     local.pidD.reset(local.vD);
     vReference = 0.0f;
+    omegaReference = 0.0f;
     mode = Mode::Aucun;
     resultat = e;
 }
@@ -194,6 +196,7 @@ void initialiser(Mode nouveau) {
     local.ticksD = ENCODER_Read(ENCODEUR_D);
     local.dernier = millis();
     vReference = 0.0f;
+    omegaReference = 0.0f;
     mode = nouveau;
     resultat = Etat::EnCours;
 }
@@ -333,6 +336,7 @@ void desactiverPID() {
     local.pidG.reset(0.0f);
     local.pidD.reset(0.0f);
     vReference = 0.0f;
+    omegaReference = 0.0f;
 }
 
 bool avance(float vitesse) {
@@ -371,6 +375,31 @@ bool avance(float vitesse) {
                              -omegaMax, omegaMax);
     return asservir(vReference - omega * ECART_ROUES * 0.5f,
                     vReference + omega * ECART_ROUES * 0.5f, dt);
+}
+
+bool piloter(float vitesse, float omega_deg_s) {
+    if (!isfinite(vitesse) || !isfinite(omega_deg_s)) {
+        finir(Etat::ParametreInvalide); return false;
+    }
+    if (interruption()) return false;
+    vitesse = borne(vitesse, -VITESSE_LINEAIRE_MAX, VITESSE_LINEAIRE_MAX);
+    const float omegaCible = borne(omega_deg_s, -VITESSE_ANGULAIRE_MAX, VITESSE_ANGULAIRE_MAX) * RAD_PAR_DEG;
+    if (mode != Mode::Pilotage || (millis() - local.dernier > INTERVALLE_MAX_APPELS_MS)) {
+        initialiser(Mode::Pilotage);
+        return true;
+    }
+    float dt;
+    if (!echantillon(dt)) return true;
+
+    const float accelLin = fabsf(vitesse) < fabsf(vReference) ? DECEL_LINEAIRE : ACCEL_LINEAIRE;
+    vReference = approche(vReference, vitesse, accelLin * dt);
+
+    constexpr float ACCEL_OMEGA_PILOTAGE = 160.0f * RAD_PAR_DEG;
+    omegaReference = approche(omegaReference, omegaCible, ACCEL_OMEGA_PILOTAGE * dt);
+
+    const float demiEcart = ECART_ROUES * 0.5f;
+    return asservir(vReference - omegaReference * demiEcart,
+                    vReference + omegaReference * demiEcart, dt);
 }
 
 bool tourne(float angle, float vitesse_angulaire) {

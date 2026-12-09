@@ -15,11 +15,18 @@ void SRF04Sonar::init(uint8_t echoPin, uint8_t trigPin){
 }
 
 float SRF04Sonar::getRange(){
+  return getRange(20000UL);
+};
+
+float SRF04Sonar::getRange(unsigned long timeoutUs){
   digitalWrite(TRIG_PIN, LOW);    // Set the trigger pin to low for 2uS
   delayMicroseconds(2);
   digitalWrite(TRIG_PIN, HIGH);   // Send a 10uS high to trigger ranging
   delayMicroseconds(10);
   digitalWrite(TRIG_PIN, LOW);    // Send pin low again
-  float range = pulseIn(ECHO_PIN, HIGH)/58.0;
-  return range; // Read in times pulse
+  unsigned long duree = pulseIn(ECHO_PIN, HIGH, timeoutUs);
+  if (duree == 0UL) {
+    return 0.0f;
+  }
+  return duree / 58.0f; // Distance en cm
 };
