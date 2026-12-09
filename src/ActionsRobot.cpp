@@ -119,7 +119,7 @@ void prendreObjet(const String& position){
     Serial.println("Alignement correct, monter la pince");
 
     // Lever la pince
-    // faireMouvement(true, HAUTEURS[niveau-1]);
+    faireMouvement(true, HAUTEURS[niveau-1]); 
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, ouverture de la pince");
     Serial.println("Hauteur de la pince correcte, ouverture de la pince");
@@ -144,7 +144,7 @@ void prendreObjet(const String& position){
     pince.write(angleFerme);
 
     // Surélever l'objet un petit peu
-    // faireMouvement(true, GAP_CANNETTE_ETAGERE);
+    faireMouvement(true, GAP_CANNETTE_ETAGERE);
     envoyerTexteBluetooth("Objet acquis");
     Serial.println("Objet acquis");
     

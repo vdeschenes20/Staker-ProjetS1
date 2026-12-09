@@ -10,7 +10,7 @@ const uint8_t TRIG_PIN = 43;
 
 extern SRF04Sonar sonar;
 
-const float DIST_LIMITE = 15; // Valeur du treshold de proximité en cm.
+const float DIST_LIMITE = 5; // Valeur du treshold de proximité en cm.
 
 bool mesureSonar();
 

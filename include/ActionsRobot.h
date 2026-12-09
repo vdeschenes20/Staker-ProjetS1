@@ -24,8 +24,8 @@
 
 const float DISTANCE_CRITIQUE_MUR_SONAR = 6.95f;
 const float DISTANCE_MUR_LIGNE = 10.0f;
-const float HAUTEURS[2] = {8.0f, 18.0f};
-const float GAP_CANNETTE_ETAGERE = 1.5f;
+const float HAUTEURS[2] = {0.06f, 0.228f};
+const float GAP_CANNETTE_ETAGERE = 0.015f;
 static constexpr unsigned long DELAI_DETECTION = 6000UL;
 
 

@@ -12,9 +12,9 @@ const int brocheServo = 4;
 const int angleOuvert = 50;   // À ajuster selon votre pince
 const int angleFerme = 12;     // À ajuster selon votre pince
 
-const byte STEP_PIN   = 0;
-const byte DIR_PIN    = 1;
-const byte ENABLE_PIN = 2;
+const byte STEP_PIN   = 46;
+const byte DIR_PIN    = 47;
+const byte ENABLE_PIN = 49;
 
 // À adapter au moteur et au réglage des broches MS1/MS2/MS3.
 const long PAS_MOTEUR_PAR_TOUR = 100; // moteur 1,8°
