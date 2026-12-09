@@ -6,7 +6,10 @@ void setupDELrgb() {
   pinMode(GREEN_PIN, OUTPUT);
   pinMode(BLUE_PIN, OUTPUT);
 
-  set_DELrgb_color(0, 0, 255); // Bleu au départ
+  //Flash 2x vert au départ
+  flash_DELrgb_color(0, 255, 0);
+  delay(200);
+  flash_DELrgb_color(0, 255, 0);
 }
 
 void set_DELrgb_color(uint8_t r, uint8_t g, uint8_t b) {
@@ -16,4 +19,10 @@ void set_DELrgb_color(uint8_t r, uint8_t g, uint8_t b) {
   analogWrite(RED_PIN, r);
   analogWrite(GREEN_PIN, g);
   analogWrite(BLUE_PIN, b);
+}
+
+void flash_DELrgb_color(uint8_t r, uint8_t g, uint8_t b) {
+  set_DELrgb_color(r, g, b);
+  delay(200);
+  set_DELrgb_color(0, 0, 0);
 }
