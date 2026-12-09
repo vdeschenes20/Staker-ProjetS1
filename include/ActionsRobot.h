@@ -29,8 +29,8 @@ const float GAP_CANNETTE_ETAGERE = 0.015f;
 static constexpr unsigned long DELAI_DETECTION = 6000UL;
 const float AngleScan = 30; 
 extern float MurMinDist;
-extern int PositionMin;
-extern int AngleParcouru;
+extern float PositionMin;
+extern float AngleParcouru;
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
 // État : "1" = placé.
