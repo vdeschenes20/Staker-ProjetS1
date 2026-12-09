@@ -2,6 +2,8 @@
 import queue
 import threading
 import time
+import zlib
+from collections import deque
 from tkinter import messagebox
 
 import customtkinter as ctk
@@ -11,6 +13,8 @@ from serial.tools import list_ports
 from simulation import Simulation
 
 CASES_PAR_PAGE = 24
+NOMBRE_COPIES = 3
+INTERVALLE_COPIES_MS = 1000
 
 
 # Lit les lignes Bluetooth hors de la boucle graphique.
@@ -46,7 +50,11 @@ class Application(ctk.CTk):
         self.liaison_confirmee = False
         self.arret_actif = False
         self.attente = {}
-        self.numero_commande = 0
+        # Évite de réutiliser le dernier identifiant du robot après un redémarrage du PC.
+        self.numero_commande = time.time_ns()
+        self.file_envoi = deque()
+        self.rappel_envoi = None
+        self.dernier_lot_envoye = None
         self.pieces = []
         self.page_cases = 0
         self.cartes_cases = []
@@ -239,6 +247,7 @@ class Application(ctk.CTk):
         self.arret_lecture = None
         self.simulation = None
         self.arret_actif = False
+        self.annuler_envois()
         self.attente.clear()
         self.reception_inventaire = None
         self.protocole_direct = False
@@ -257,7 +266,7 @@ class Application(ctk.CTk):
         self.etat.configure(text="Déconnecté")
         self.actualiser_boutons()
 
-    # Envoie une ligne. L'identifiant relie réponse et commande.
+    # Une commande logique produit un seul ACK, même après trois envois.
     def envoyer(self, action, *champs):
         if not self.connecte:
             self.journal("Ouvre une connexion.")
@@ -265,18 +274,60 @@ class Application(ctk.CTk):
         self.numero_commande += 1
         identifiant = str(self.numero_commande)
         ligne = "|".join(("CMD", identifiant, action, *champs))
-        self.attente[identifiant] = (action, time.monotonic() + 5)
         self.journal("PC > " + ligne)
+        if self.simulation is not None:
+            self.attente[identifiant] = (action, time.monotonic() + 5)
+            for reponse in self.simulation.repondre(identifiant, action, champs):
+                self.messages.put(("ligne", reponse))
+        else:
+            if action == "EMERGENCY_STOP":
+                # Le premier exemplaire part tout de suite, avant les commandes en file.
+                self.annuler_envois()
+                for id_attendu, (action_attendue, _) in list(self.attente.items()):
+                    if action_attendue == "RESET_ESTOP":
+                        del self.attente[id_attendu]
+                self.recherche_ancien = None
+                self.resultats_ancien = None
+            self.attente[identifiant] = (action, float("inf"))
+            contenu = ligne.encode("utf-8")
+            crc = zlib.crc32(contenu)
+            for copie in range(1, NOMBRE_COPIES + 1):
+                entete = f"\nTRI|{identifiant}|{copie}|{crc:08X}|".encode("ascii")
+                self.file_envoi.append((identifiant, copie, entete + contenu + b"\x03\n"))
+            if self.rappel_envoi is None:
+                self.envoyer_copie()
+        self.actualiser_boutons()
+
+    def annuler_envois(self):
+        if self.rappel_envoi is not None:
+            self.after_cancel(self.rappel_envoi)
+            self.rappel_envoi = None
+        for identifiant, _, _ in self.file_envoi:
+            self.attente.pop(identifiant, None)
+        self.file_envoi.clear()
+        self.dernier_lot_envoye = None
+
+    def envoyer_copie(self):
+        self.rappel_envoi = None
+        if not self.file_envoi:
+            return
+        if self.dernier_lot_envoye in self.attente:
+            self.rappel_envoi = self.after(100, self.envoyer_copie)
+            return
+
+        identifiant, copie, trame = self.file_envoi.popleft()
         try:
-            if self.simulation is not None:
-                for reponse in self.simulation.repondre(identifiant, action, champs):
-                    self.messages.put(("ligne", reponse))
-            else:
-                self.port.write((ligne + "\n").encode("utf-8"))
+            self.port.write(trame)
         except OSError as erreur:
             self.journal(f"Erreur d’envoi · {erreur}")
             self.deconnecter()
-        self.actualiser_boutons()
+            return
+        if copie == NOMBRE_COPIES:
+            self.dernier_lot_envoye = identifiant
+            if identifiant in self.attente:
+                action, _ = self.attente[identifiant]
+                self.attente[identifiant] = (action, time.monotonic() + 5)
+        self.rappel_envoi = self.after(INTERVALLE_COPIES_MS, self.envoyer_copie)
 
     # Convertit XYZ ou trois nombres au format CSV colonne,rang,hauteur.
     def normaliser_position(self, texte):
@@ -435,9 +486,12 @@ class Application(ctk.CTk):
 
     # Bloque les actions PC dès le clic sur arrêt.
     def arreter_robot(self):
+        reprendre_sync = self.connecte and not self.liaison_confirmee and self.simulation is None
         if self.connecte:
             self.arret_actif = True
         self.envoyer("EMERGENCY_STOP")
+        if reprendre_sync and self.connecte:
+            self.envoyer("SYNC")
 
     # Demande le réarmement. Attend ACK avant de débloquer.
     def rearmer_robot(self):

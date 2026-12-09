@@ -44,7 +44,7 @@ Le programme de banc bluetooth_test de Robus utilise Serial1.
 Le Bluetooth transporte les commandes. Le robot valide et écrit le CSV.
 Les opérations d'inventaire ne pilotent pas les moteurs dans cette version.
 
-PC vers robot :
+PC vers robot, contenu de la commande :
     CMD|1|SYNC
     CMD|2|STOCKER|027|Outil|3,4,1
     CMD|3|STOCKER|028|Fixation|-
@@ -59,6 +59,19 @@ PC vers robot :
     CMD|12|RESET_INVENTAIRE
     CMD|13|AJOUTER_EMPLACEMENT|6,1,1
     CMD|14|RETIRER_EMPLACEMENT|6,1,1
+
+La manette envoie trois trames espacées de 1 seconde sur le port Bluetooth.
+Chaque trame contient TRI|id|copie|CRC32|commande, avec une copie numérotée
+de 1 à 3 et le même CRC32 hexadécimal sur les octets UTF-8 de la commande.
+Une fin de ligne ouvre la trame. L'octet 0x03 et une fin de ligne la terminent.
+
+Le robot attend les trois copies ou la fin de la fenêtre de réception.
+Il utilise une copie intacte si possible. Sinon, il part de la copie
+la plus complète et retient le plus long fragment de chaque champ
+parmi les copies ayant les mêmes séparateurs. Une seule commande passe
+si son CRC32 correspond. Sinon, le robot répond ACK|id|ERROR|COPIES_INCOMPATIBLES.
+Un arrêt d'urgence intact passe dès sa réception.
+Pour ce mode, utiliser la manette et le micrologiciel de la même version.
 
 Robot vers PC :
     ACK|2|OK
