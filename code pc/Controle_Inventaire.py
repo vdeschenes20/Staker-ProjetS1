@@ -55,6 +55,7 @@ class Application(ctk.CTk):
         self.file_envoi = deque()
         self.rappel_envoi = None
         self.dernier_lot_envoye = None
+        self.transport_triple = True
         self.pieces = []
         self.page_cases = 0
         self.cartes_cases = []
@@ -248,6 +249,7 @@ class Application(ctk.CTk):
         self.simulation = None
         self.arret_actif = False
         self.annuler_envois()
+        self.transport_triple = True
         self.attente.clear()
         self.reception_inventaire = None
         self.protocole_direct = False
@@ -279,6 +281,9 @@ class Application(ctk.CTk):
             self.attente[identifiant] = (action, time.monotonic() + 5)
             for reponse in self.simulation.repondre(identifiant, action, champs):
                 self.messages.put(("ligne", reponse))
+        elif not self.transport_triple:
+            self.attente[identifiant] = (action, time.monotonic() + 5)
+            self.ecrire_port((ligne + "\n").encode("utf-8"))
         else:
             if action == "EMERGENCY_STOP":
                 # Le premier exemplaire part tout de suite, avant les commandes en file.
@@ -307,6 +312,15 @@ class Application(ctk.CTk):
         self.file_envoi.clear()
         self.dernier_lot_envoye = None
 
+    def ecrire_port(self, trame):
+        try:
+            self.port.write(trame)
+            return True
+        except OSError as erreur:
+            self.journal(f"Erreur d’envoi · {erreur}")
+            self.deconnecter()
+            return False
+
     def envoyer_copie(self):
         self.rappel_envoi = None
         if not self.file_envoi:
@@ -316,11 +330,7 @@ class Application(ctk.CTk):
             return
 
         identifiant, copie, trame = self.file_envoi.popleft()
-        try:
-            self.port.write(trame)
-        except OSError as erreur:
-            self.journal(f"Erreur d’envoi · {erreur}")
-            self.deconnecter()
+        if not self.ecrire_port(trame):
             return
         if copie == NOMBRE_COPIES:
             self.dernier_lot_envoye = identifiant
@@ -545,6 +555,11 @@ class Application(ctk.CTk):
                 del self.attente[identifiant]
                 self.journal(f"Aucune réponse pour {action}.")
                 if action == "SYNC" and not self.liaison_confirmee:
+                    if self.simulation is None and self.transport_triple:
+                        self.annuler_envois()
+                        self.transport_triple = False
+                        self.envoyer("SYNC")
+                        break
                     self.etat.configure(text="COM ouvert · Robot sans réponse")
                     self.journal("Vérifie le COM Bluetooth, le câblage et le programme téléversé sur le robot.")
         if self.recherche_ancien is not None and time.monotonic() >= self.recherche_ancien[2]:
@@ -565,7 +580,9 @@ class Application(ctk.CTk):
     def traiter_ligne(self, texte):
         champs = texte.split("|")
         genre = champs[0]
-        if texte == "INFO|PROTOCOLE_INVENTAIRE_2":
+        if texte == "INFO|TRANSPORT_TRIPLE":
+            self.transport_triple = True
+        elif texte == "INFO|PROTOCOLE_INVENTAIRE_2":
             self.protocole_direct = True
         elif texte == "INFO|MODE_INVENTAIRE_SD":
             self.journal("Mode robot · inventaire sur carte SD.")
@@ -579,6 +596,8 @@ class Application(ctk.CTk):
                     self.liaison_confirmee = True
                     if self.simulation is None:
                         self.etat.configure(text="Robot répond")
+                        if self.arret_actif and not self.transport_triple:
+                            self.envoyer("EMERGENCY_STOP")
                 elif commande[0] == "RESET_ESTOP":
                     self.arret_actif = False
             elif commande and commande[0] == "CHERCHER":

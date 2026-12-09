@@ -85,6 +85,7 @@ void traiterLigne(const String& ligne) {
     // La copie locale reste valide si une autre commande est ajoutée plus tard.
     const String& action = recue.action;
     if (action == "SYNC" && recue.nombreArgs == 0) {
+        portBluetooth.println(F("INFO|TRANSPORT_TRIPLE"));
         accuser(recue.id);
         portBluetooth.println(F("INFO|MODE_INVENTAIRE_SD"));
         portBluetooth.println(F("INFO|PROTOCOLE_INVENTAIRE_2"));

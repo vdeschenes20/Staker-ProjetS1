@@ -42,7 +42,7 @@ Sur la branche inventaire, l'environnement megaatmega2560 de Staker-ProjetS1
 utilise Serial2 à 9600. Le lecteur de carte SD utilise CS sur D48.
 Le programme de banc bluetooth_test de Robus utilise Serial1.
 Le Bluetooth transporte les commandes. Le robot valide et écrit le CSV.
-Les opérations d'inventaire ne pilotent pas les moteurs dans cette version.
+STOCKER et RECUPERER peuvent lancer les mouvements de dépôt et de retrait.
 
 PC vers robot, contenu de la commande :
     CMD|1|SYNC
@@ -71,7 +71,9 @@ la plus complète et retient le plus long fragment de chaque champ
 parmi les copies ayant les mêmes séparateurs. Une seule commande passe
 si son CRC32 correspond. Sinon, le robot répond ACK|id|ERROR|COPIES_INCOMPATIBLES.
 Un arrêt d'urgence intact passe dès sa réception.
-Pour ce mode, utiliser la manette et le micrologiciel de la même version.
+Le micrologiciel annonce INFO|TRANSPORT_TRIPLE avant l'accusé de SYNC.
+Si la première synchronisation expire, la manette essaie un SYNC simple.
+Un robot ancien peut alors rester en mode simple, une ligne par commande.
 
 Robot vers PC :
     ACK|2|OK
