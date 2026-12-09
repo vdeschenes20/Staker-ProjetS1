@@ -37,8 +37,7 @@ void setup() {
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
   //CalibrationSuiveurLigne();
-  ScannerMur();
-//  allerChercher("ca", "cest", "1.1.1", "inutile");
+  allerChercher("ca", "cest", "1.1.1", "inutile");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.

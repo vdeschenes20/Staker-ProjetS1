@@ -26,7 +26,8 @@ int PositionMin = 0;
 int AngleParcouru = 0;
 
 float distance_mur_ligne = 0.0f;
-
+float distance = 0.0f;
+int comptPosition = 0;
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
 // État : "1" = placé.
@@ -34,20 +35,23 @@ float distance_mur_ligne = 0.0f;
 // Le CSV est modifié seulement après true.
 // Pour un trajet long, prévoir une machine à états pour continuer à lire
 // la manette et l'arrêt. Ces fonctions synchrones servent au test.
+
 void ScannerMur() {
 
     // Tourne vers la droite
-    Mouvement2::tourne(30,20);
+    Mouvement2::tourne(20,20);
   
     // Prise des mesures de la distance 
-    for (int i = 0; i < 100; i++) {
-  
-        float distance = sonar.getRange();
+    comptPosition = 0;
+    while (comptPosition < 10000) {
+        MOTOR_SetSpeed(LEFT, 0.07);
+        MOTOR_SetSpeed(RIGHT, -0.07);
+        distance = sonar.getRange();
         Serial.print("Distance: ");
         Serial.println(distance);
         if (distance < MurMinDist) {
             MurMinDist = distance;
-            PositionMin = i;
+            PositionMin = comptPosition;
         }
 
         if ((distance > MurMinDist+1.5) && (distance < 40)) {
@@ -55,13 +59,15 @@ void ScannerMur() {
             break;
         }
 
-        Mouvement2::tourne(-2,15);
-        AngleParcouru = i+1.5; 
+        AngleParcouru = comptPosition; 
+        comptPosition++;
+        delay(100);
     }   
 
     // Retourne à la position minimale
     Mouvement2::tourne(AngleParcouru-PositionMin, 10);
 }
+
 
 bool allerPlacer(const String& numero, const String& type, const String& position,
                  const String& etat) {
@@ -130,11 +136,8 @@ void laisserObjet(const String& position){
 
     while(sonar.getRange() < distance_mur_ligne){
         Mouvement2::avance(-0.05);
-        AX_BuzzerON();
-        flash_DELrgb_color(255, 255, 0); //flash jaune lorsque recule
     }
     Mouvement2::arretMouvement();
-    AX_BuzzerOFF();
 
     // Fermeture de la pince
     pince.write(angleFerme);
@@ -230,7 +233,7 @@ void arretObstacle(){
 
 void allerACoord(const String& position){
 
-    flash_DELrgb_color(255, 255, 255);  //flash blanc (bluetooth)
+    set_DELrgb_color(255, 255, 0);  //jaune
 
     // Savoir où aller
     int rangee = getRangee(position);
@@ -258,7 +261,7 @@ void allerACoord(const String& position){
             bool estBleu = mesurerCouleur() == BLEU;
 
             if (estBleu) {
-                flash_DELrgb_color(0, 0, 255);    //flash bleu
+                set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
@@ -280,7 +283,7 @@ void allerACoord(const String& position){
             bool estBleu = mesurerCouleur() == BLEU;
            
             if (estBleu) {
-                flash_DELrgb_color(0, 0, 255);    //flash bleu
+                set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
@@ -356,13 +359,7 @@ void allerACoord(const String& position){
     envoyerTexteBluetooth("Rotation effectuee, s'avancer");
     Serial.println("Rotation effectuee, s'avancer");
 
-    for(int i = 0; i < total; i++){
-        
-                AX_BuzzerON();
-                delay(500);
-                AX_BuzzerOFF();
-                delay(1000);
-    }
+    ScannerMur();
 }
 
 void retour(const String& position){
@@ -388,10 +385,7 @@ void retour(const String& position){
     while (nbLectures < 1){
         if(mesureSonar()) arretObstacle();
         suivreLigne();
-        if (mesurerCouleur() == ROUGE) {
-            nbLectures++;
-            flash_DELrgb_color(255,0,255); //flash rose
-        }
+        if (mesurerCouleur() == ROUGE) nbLectures++;
     }
 
     // Jonctions
