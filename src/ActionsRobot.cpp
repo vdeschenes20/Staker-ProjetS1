@@ -26,8 +26,7 @@ float PositionMin = 0;
 float AngleParcouru = 0;
 
 float distance_mur_ligne = 0.0f;
-float distance = 0.0f;
-float comptPosition = 0;
+
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
 // État : "1" = placé.
@@ -35,40 +34,34 @@ float comptPosition = 0;
 // Le CSV est modifié seulement après true.
 // Pour un trajet long, prévoir une machine à états pour continuer à lire
 // la manette et l'arrêt. Ces fonctions synchrones servent au test.
-
 void ScannerMur() {
 
     // Tourne vers la droite
-    Mouvement2::tourne(20,20);
+    Mouvement2::tourne(30,20);
   
     // Prise des mesures de la distance 
-    comptPosition = 0;
-    while (comptPosition < 10000) {
-        MOTOR_SetSpeed(LEFT, 0.07);
-        MOTOR_SetSpeed(RIGHT, -0.07);
-        distance = sonar.getRange();
+    for (int i = 0; i < 100; i++) {
+  
+        float distance = sonar.getRange();
         Serial.print("Distance: ");
         Serial.println(distance);
         if (distance < MurMinDist) {
             MurMinDist = distance;
-            PositionMin = comptPosition;
+            PositionMin = i;
         }
 
-        if ((distance > MurMinDist+3) && (distance < 40)) {
+        if ((distance > MurMinDist+1.5) && (distance < 40)) {
             Serial.println("Distance trop grande, on arrête le scan");
             break;
         }
 
-        AngleParcouru = comptPosition; 
-        comptPosition = comptPosition + 0.1;
-        delay(1);
+        Mouvement2::tourne(-2,15);
+        AngleParcouru = i+1.5; 
     }   
 
     // Retourne à la position minimale
-    
     Mouvement2::tourne(AngleParcouru-PositionMin, 10);
 }
-
 
 bool allerPlacer(const String& numero, const String& type, const String& position,
                  const String& etat) {
@@ -95,7 +88,6 @@ bool allerChercher(const String& numero, const String& type, const String& posit
 
     // Laisser l'objet se stabiliser
     delay(2500);
-    
 }
 
 void laisserObjet(const String& position){
@@ -135,11 +127,13 @@ void laisserObjet(const String& position){
     // Reculer avec sonar
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
+    AX_BuzzerON();
 
     while(sonar.getRange() < distance_mur_ligne){
         Mouvement2::avance(-0.05);
     }
     Mouvement2::arretMouvement();
+    AX_BuzzerOFF();
 
     // Fermeture de la pince
     pince.write(angleFerme);
@@ -193,9 +187,25 @@ void prendreObjet(const String& position){
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
 
+    unsigned long dernierOn = millis();
+    unsigned long dernierOff = millis() - 100;
+        
     while(sonar.getRange() < distance_mur_ligne){
         Mouvement2::avance(-0.05);
+        if (millis() >= dernierOn + 200) {
+            set_DELrgb_color(255,255,0);
+            AX_BuzzerON();
+            dernierOn = millis();
+        }
+        if (millis() >= dernierOff + 200) {
+            set_DELrgb_color(0,0,0);
+            AX_BuzzerOFF();
+            dernierOff = millis();
+        }
     }
+    set_DELrgb_color(255,255,0);
+    AX_BuzzerOFF();
+
     Mouvement2::arretMouvement();
 
     // Descendre la pince
@@ -215,7 +225,7 @@ void arretObstacle(){
 
     envoyerTexteBluetooth("Obstacle !");
     Serial.println("Obstacle !");
-    set_DELrgb_color(255, 0, 0);    //rouge
+    set_DELrgb_color(255, 0, 0);    // rouge
 
     Mouvement2::arreturgence(7);
 
@@ -230,12 +240,10 @@ void arretObstacle(){
 
     envoyerTexteBluetooth("Reprise de l'activite");
     Serial.println("Reprise de l'activite");
-    set_DELrgb_color(0, 255, 0);    //vert
+    set_DELrgb_color(0, 255, 0);    // vert
 }
 
 void allerACoord(const String& position){
-
-    set_DELrgb_color(255, 255, 0);  //jaune
 
     // Savoir où aller
     int rangee = getRangee(position);
@@ -249,6 +257,7 @@ void allerACoord(const String& position){
     
     envoyerTexteBluetooth("En route");
     Serial.println("En route");
+    set_DELrgb_color(0,255,0); // vert suit ligne
 
     unsigned long temps_derniere_detection = 0UL;
 
@@ -261,10 +270,6 @@ void allerACoord(const String& position){
             suivreLigne();
 
             bool estBleu = mesurerCouleur() == BLEU;
-
-            if (estBleu) {
-                set_DELrgb_color(0, 0, 255);    //bleu
-                }
 
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
                 nbLectures++;
@@ -283,10 +288,6 @@ void allerACoord(const String& position){
             suivreLigne();
 
             bool estBleu = mesurerCouleur() == BLEU;
-           
-            if (estBleu) {
-                set_DELrgb_color(0, 0, 255);    //bleu
-                }
 
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
                 nbLectures++;
@@ -304,6 +305,8 @@ void allerACoord(const String& position){
     // Jonctions
     if (rangee <= 3) {
     // Arrêt du suiveur de ligne
+    
+        set_DELrgb_color(0, 0, 255);    // bleu
         Mouvement2::arreturgence(3.0f);
         envoyerTexteBluetooth("Arret du suiveur de ligne");
         Serial.println("Arret du suiveur de ligne");
@@ -319,6 +322,8 @@ void allerACoord(const String& position){
             mesures = lireCapteursSuiveurLigne();
         }
     }
+
+    set_DELrgb_color(0,255,0); // vert
     
     // Se rendre à la baie
     nbLectures = 0;
@@ -343,6 +348,8 @@ void allerACoord(const String& position){
         }
     }
 
+    set_DELrgb_color(255,255,0); // jaune
+
     // Arrêt du suiveur de ligne
     Mouvement2::arreturgence(3.0f);
     envoyerTexteBluetooth("Arret du suiveur de ligne : Arrive a destination");
@@ -360,8 +367,6 @@ void allerACoord(const String& position){
     
     envoyerTexteBluetooth("Rotation effectuee, s'avancer");
     Serial.println("Rotation effectuee, s'avancer");
-
-    ScannerMur();
 }
 
 void retour(const String& position){
@@ -382,17 +387,21 @@ void retour(const String& position){
 
     envoyerTexteBluetooth("En route");
     Serial.println("En route");
+    set_DELrgb_color(0,255,0); // vert
 
     // Se rendre jusqu'à jonction
     while (nbLectures < 1){
         if(mesureSonar()) arretObstacle();
         suivreLigne();
-        if (mesurerCouleur() == ROUGE) nbLectures++;
+        if (mesurerCouleur() == ROUGE) {
+            nbLectures++;
+        }
     }
 
     // Jonctions
     if (rangee <= 3) {
     // Arrêt du suiveur de ligne
+        set_DELrgb_color(255,0,255); // rose
         Mouvement2::arreturgence(3.0f);
         envoyerTexteBluetooth("Arret du suiveur de ligne");
         Serial.println("Arret du suiveur de ligne");
@@ -408,6 +417,9 @@ void retour(const String& position){
             mesures = lireCapteursSuiveurLigne();
         }
     }
+
+    set_DELrgb_color(0,255,0); //vert
+
     /*
     // Jonction
     if (rangee <= 1) {
