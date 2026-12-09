@@ -45,14 +45,14 @@ bool allerChercher(const String& numero, const String& type, const String& posit
                    const String& etat);
 
 
-void laisserObjet(const String& position);
-void prendreObjet(const String& position);
-void ScannerMur();
+bool laisserObjet(const String& position);
+bool prendreObjet(const String& position);
+bool ScannerMur();
 
 void arretObstacle();
 
 
-void allerACoord(const String& position);
+bool allerACoord(const String& position);
 void retour(const String& position);
 
 
