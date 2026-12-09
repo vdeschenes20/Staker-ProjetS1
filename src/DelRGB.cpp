@@ -7,9 +7,10 @@ void setupDELrgb() {
   pinMode(BLUE_PIN, OUTPUT);
 
   //Flash 2x vert au départ
-  flash_DELrgb_color(0, 255, 0);
+  //flash_DELrgb_color(0, 255, 0);
   delay(200);
   flash_DELrgb_color(0, 255, 0);
+  set_DELrgb_color(255,255,255);
 }
 
 void set_DELrgb_color(uint8_t r, uint8_t g, uint8_t b) {

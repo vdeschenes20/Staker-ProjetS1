@@ -131,6 +131,7 @@ void laisserObjet(const String& position){
     while(sonar.getRange() < distance_mur_ligne){
         Mouvement2::avance(-0.05);
         AX_BuzzerON();
+        flash_DELrgb_color(255, 255, 0); //flash jaune lorsque recule
     }
     Mouvement2::arretMouvement();
     AX_BuzzerOFF();
@@ -229,7 +230,7 @@ void arretObstacle(){
 
 void allerACoord(const String& position){
 
-    flash_DELrgb_color(255, 255, 0);  //flash jaune
+    flash_DELrgb_color(255, 255, 255);  //flash blanc (bluetooth)
 
     // Savoir où aller
     int rangee = getRangee(position);
