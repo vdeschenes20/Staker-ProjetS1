@@ -16,6 +16,10 @@ const byte STEP_PIN   = 8;
 const byte DIR_PIN    = 9;
 const byte ENABLE_PIN = 12;
 
+const int LIMIT_PIN = 44;
+const int LIMIT_POWER = 45;
+const float MAX_RPM_CALBRATION = 100.0f;
+
 // À adapter au moteur et au réglage des broches MS1/MS2/MS3.
 const long PAS_MOTEUR_PAR_TOUR = 100; // moteur 1,8°
 const float LONGUEUR_TOUR = 0.004f;
