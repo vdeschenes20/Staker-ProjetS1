@@ -61,10 +61,11 @@ void ScannerMur() {
 
         AngleParcouru = comptPosition; 
         comptPosition++;
-        delay(100);
+        delay(50);
     }   
 
     // Retourne à la position minimale
+    
     Mouvement2::tourne(AngleParcouru-PositionMin, 10);
 }
 
