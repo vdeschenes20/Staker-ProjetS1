@@ -8,7 +8,7 @@
 
 
 
-const int brocheServo = 40;
+const int brocheServo = 4;
 const int angleOuvert = 50;   // À ajuster selon votre pince
 const int angleFerme = 12;     // À ajuster selon votre pince
 

@@ -114,11 +114,12 @@ void laisserObjet(const String& position){
 void prendreObjet(const String& position){
     int niveau = getNiveau(position);
 
+    Serial.println("J'essaie de bouger la pince");
     envoyerTexteBluetooth("Alignement correct, monter la pince");
     Serial.println("Alignement correct, monter la pince");
 
     // Lever la pince
-    faireMouvement(true, HAUTEURS[niveau-1]);
+    // faireMouvement(true, HAUTEURS[niveau-1]);
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, ouverture de la pince");
     Serial.println("Hauteur de la pince correcte, ouverture de la pince");
@@ -143,7 +144,7 @@ void prendreObjet(const String& position){
     pince.write(angleFerme);
 
     // Surélever l'objet un petit peu
-    faireMouvement(true, GAP_CANNETTE_ETAGERE);
+    // faireMouvement(true, GAP_CANNETTE_ETAGERE);
     envoyerTexteBluetooth("Objet acquis");
     Serial.println("Objet acquis");
     
@@ -264,7 +265,7 @@ void allerACoord(const String& position){
         Serial.println("Virage a gauche");
 
         delay(50);
-        Mouvement2::tourne(70.0f, 30.0f);
+        Mouvement2::tourne(60.0f, 30.0f);
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
         while(mesures.centre <= 146) {
             Mouvement2::avance(0.06f);

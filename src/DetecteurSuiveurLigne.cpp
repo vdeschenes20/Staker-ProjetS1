@@ -7,12 +7,12 @@ namespace {
 // Capteurs vus dans le sens de marche du robot.
 const byte CAPTEUR_GAUCHE = A4;
 const byte CAPTEUR_CENTRE = A5;
-const byte CAPTEUR_DROITE = A6;
+const byte CAPTEUR_DROITE = A6; 
 
 // Si la mesure atteint le seuil, le capteur voit la ligne noire.
-const int SEUIL_GAUCHE = 105;
-const int SEUIL_CENTRE = 146;
-const int SEUIL_DROITE = 77;
+const int SEUIL_GAUCHE = 100;
+const int SEUIL_CENTRE = 100;
+const int SEUIL_DROITE = 100;
 
 const float VITESSE_INTERIEURE = 0.1f;
 const float VITESSE_EXTERIEURE = 0.1f;
@@ -144,6 +144,7 @@ void CalibrationSuiveurLigne() {
   afficherStatistiquesCapteur(F("Gauche"), blanc.gauche, noir.gauche);
   afficherStatistiquesCapteur(F("Centre"), blanc.centre, noir.centre);
   afficherStatistiquesCapteur(F("Droite"), blanc.droite, noir.droite);
+  Serial.flush();
 }
 
 int detecterPositionRobot() {
@@ -182,7 +183,7 @@ void suivreLigne() {
       break;
       
     case 2:   // ligne centrée (capteur centre seul)
-      Mouvement2::avance(0.4f);
+      Mouvement2::avance(0.5f);
 
       break;
 

@@ -36,14 +36,24 @@ void setup() {
   
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
-
-  Serial.begin(9600);
+  //CalibrationSuiveurLigne();
 
 allerACoord("1.1.1");
 prendreObjet("1.1.1");
+retour("1,1,1");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
 void loop() {
+
+  // suivreLigne();
+  /*
+  Serial.print("A4:");
+  Serial.println(analogRead(A4));
+  Serial.print("A5:");
+  Serial.println(analogRead(A5));
+  Serial.print("A6:");
+  Serial.println(analogRead(A6));
+  */ 
   //lireBluetooth();
 }
