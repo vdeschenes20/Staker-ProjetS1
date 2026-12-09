@@ -130,8 +130,10 @@ void laisserObjet(const String& position){
 
     while(sonar.getRange() < distance_mur_ligne){
         Mouvement2::avance(-0.05);
+        AX_BuzzerON();
     }
     Mouvement2::arretMouvement();
+    AX_BuzzerOFF();
 
     // Fermeture de la pince
     pince.write(angleFerme);
@@ -227,7 +229,7 @@ void arretObstacle(){
 
 void allerACoord(const String& position){
 
-    set_DELrgb_color(255, 255, 0);  //jaune
+    flash_DELrgb_color(255, 255, 0);  //flash jaune
 
     // Savoir où aller
     int rangee = getRangee(position);
@@ -255,7 +257,7 @@ void allerACoord(const String& position){
             bool estBleu = mesurerCouleur() == BLEU;
 
             if (estBleu) {
-                set_DELrgb_color(0, 0, 255);    //bleu
+                flash_DELrgb_color(0, 0, 255);    //flash bleu
                 }
 
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
@@ -277,7 +279,7 @@ void allerACoord(const String& position){
             bool estBleu = mesurerCouleur() == BLEU;
            
             if (estBleu) {
-                set_DELrgb_color(0, 0, 255);    //bleu
+                flash_DELrgb_color(0, 0, 255);    //flash bleu
                 }
 
             if(estBleu && millis() - temps_derniere_detection > DELAI_DETECTION){
@@ -385,7 +387,10 @@ void retour(const String& position){
     while (nbLectures < 1){
         if(mesureSonar()) arretObstacle();
         suivreLigne();
-        if (mesurerCouleur() == ROUGE) nbLectures++;
+        if (mesurerCouleur() == ROUGE) {
+            nbLectures++;
+            flash_DELrgb_color(255,0,255); //flash rose
+        }
     }
 
     // Jonctions
