@@ -26,19 +26,19 @@ int nb2 = 25;
 void setup() {
   BoardInit();
   Serial.begin(9600);
-  setupPinceMat();
-  initialiserCapteurCouleur();
-  initialiserSuiveurLigne();
-  reinitialiserSuiveurLigne();
-  initialiserBluetooth();
+  //setupPinceMat();
+  //initialiserCapteurCouleur();
+  //initialiserSuiveurLigne();
+  //reinitialiserSuiveurLigne();
+  //initialiserBluetooth();
   pinMode(2, INPUT);
   pinMode(3, INPUT);
   
-  sonar.init(ECHO_PIN, TRIG_PIN);
+  //sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
   //CalibrationSuiveurLigne();
 
- allerChercher("ca", "cest", "1.1.1", "inutile");
+ //allerChercher("ca", "cest", "1.1.1", "inutile");
 
 }
 
