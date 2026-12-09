@@ -26,7 +26,7 @@ int nb2 = 25;
 void setup() {
   BoardInit();
   Serial.begin(9600);
-  setupPinceMat();
+  // setupPinceMat();
   initialiserCapteurCouleur();
   initialiserSuiveurLigne();
   reinitialiserSuiveurLigne();
@@ -37,8 +37,10 @@ void setup() {
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
   //CalibrationSuiveurLigne();
+ScannerMur();
+pince.write(angleOuvert);
 
- allerChercher("ca", "cest", "1.1.1", "inutile");
+ // allerChercher("ca", "cest", "1.1.1", "inutile");
 
 }
 

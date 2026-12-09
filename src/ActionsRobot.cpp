@@ -22,12 +22,12 @@
 
 
 float MurMinDist = 99999;
-int PositionMin = 0;
-int AngleParcouru = 0;
+float PositionMin = 0;
+float AngleParcouru = 0;
 
 float distance_mur_ligne = 0.0f;
 float distance = 0.0f;
-int comptPosition = 0;
+float comptPosition = 0;
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
 // État : "1" = placé.
@@ -54,14 +54,14 @@ void ScannerMur() {
             PositionMin = comptPosition;
         }
 
-        if ((distance > MurMinDist+1.5) && (distance < 40)) {
+        if ((distance > MurMinDist+3) && (distance < 40)) {
             Serial.println("Distance trop grande, on arrête le scan");
             break;
         }
 
         AngleParcouru = comptPosition; 
-        comptPosition++;
-        delay(50);
+        comptPosition = comptPosition + 0.1;
+        delay(1);
     }   
 
     // Retourne à la position minimale
@@ -95,6 +95,7 @@ bool allerChercher(const String& numero, const String& type, const String& posit
 
     // Laisser l'objet se stabiliser
     delay(2500);
+    
 }
 
 void laisserObjet(const String& position){

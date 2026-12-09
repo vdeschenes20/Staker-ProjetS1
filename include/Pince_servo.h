@@ -9,9 +9,9 @@
 
 
 const int brocheServo = 4;
-const int angleOuvert = 50;   // À ajuster selon votre pince
+const int angleOuvert = 45;   // À ajuster selon votre pince
 const int angleFerme = 12;     // À ajuster selon votre pince
-
+ 
 const byte STEP_PIN   = 46;
 const byte DIR_PIN    = 47;
 const byte ENABLE_PIN = 49;
