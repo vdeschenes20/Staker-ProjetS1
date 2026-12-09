@@ -48,7 +48,8 @@ struct Seuil {
 
 
 static Seuil seuils[NB_COULEURS] = {  // NB_couleurs est le nombre de couleurs à reconnaître
-    {BLEU, 412.50f, 619.60f, 691.50f, 1039.50f, 736.20f, 1106.90f}
+    {BLEU, 412.50f, 619.60f, 691.50f, 1039.50f, 736.20f, 1106.90f},
+    {ROUGE, 703.80, 862.40, 520.20, 636.90, 653.40, 801.90}
 };
 
 
@@ -205,6 +206,7 @@ void modeCalibration() {
 String nomCouleur(CouleurId id) {
     switch (id) {
         case BLEU:   return "BLEU";
+        case ROUGE: return "ROUGE";
         default:     return "Aucune";
     }
 }

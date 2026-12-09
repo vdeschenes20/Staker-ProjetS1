@@ -175,7 +175,9 @@ void suivreLigne() {
       } else {
         rouler(0.19f, 0.08f);
       }
+      //rouler(0.19f, 0.08f);
       break;
+
     }
     case 1:     //virage à droite fort (capteur droit seul)
       dernierVirage = DROITE;
