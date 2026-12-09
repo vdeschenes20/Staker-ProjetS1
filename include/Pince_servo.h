@@ -26,6 +26,10 @@ const long PAS_PAR_TOUR = PAS_MOTEUR_PAR_TOUR * MICRO_PAS;
 
 const float ACCELERATION = 400.0; // pas/s²
 
+const int LIMIT_PIN = 44;
+const int LIMIT_POWER = 45;
+const float MAX_RPM_CALBRATION = 120.0f;
+
 
 extern Servo pince;
 extern AccelStepper moteur;
@@ -35,6 +39,7 @@ void setupPinceMat();
 void enableMoteur();
 void disableMoteur();
 void faireMouvement(bool sensHoraire, float hauteur);
+void miseazero();
 
 
 #endif
