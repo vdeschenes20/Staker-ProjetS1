@@ -33,7 +33,8 @@ bool positionValide(const String& position) {
         if ((i < 2) != (fin >= 0)) return false;
         if (fin < 0) fin = position.length();
         String valeur = position.substring(debut, fin);
-        if (!chiffres(valeur) || valeur[0] == '0' || valeur.length() > 9) return false;
+        if (!chiffres(valeur) || valeur.length() != 1 || valeur[0] == '0') return false;
+        if (i == 2 && valeur[0] > '2') return false;
         debut = fin + 1;
     }
     return true;

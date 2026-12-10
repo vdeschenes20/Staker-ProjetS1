@@ -12,4 +12,4 @@ void CalibrationSuiveurLigne();
 int detecterPositionRobot();
 void reinitialiserSuiveurLigne();
 bool ligneCentree();
-void suivreLigne();
+bool suivreLigne();

@@ -11,7 +11,6 @@
 #include <limits.h>
 
 namespace {
-SoftSpiDriver<MISO_PIN, MOSI_PIN, SCK_PIN> softSpi;
 SdFat sd;
 const char* CSV = "/data.csv";
 const char* COPIE = "/data.tmp";
@@ -81,7 +80,7 @@ void ecrireChamp(File32& copie, const String& champ) {
 
 // Récupère l'ancien CSV si le robot a redémarré entre les deux renommages.
 bool initialiserSD() {
-    if (!sd.begin(SdSpiConfig(CS_PIN, DEDICATED_SPI, SD_SCK_MHZ(0), &softSpi))) return false;
+    if (!sd.begin(CS_PIN, SD_SCK_MHZ(4))) return false;
     if (!sd.exists(CSV) && sd.exists(SAUVEGARDE) && !sd.rename(SAUVEGARDE, CSV)) return false;
     return sd.exists(CSV);
 }
