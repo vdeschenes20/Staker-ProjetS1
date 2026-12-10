@@ -28,7 +28,6 @@ void setup() {
   Serial.begin(9600);
   setupPinceMat();
   initialiserCapteurCouleur();
-  initialiserSuiveurLigne();
   reinitialiserSuiveurLigne();
   initialiserBluetooth();
   pinMode(2, INPUT);
@@ -40,21 +39,9 @@ void setup() {
   //ScannerMur();
   //pince.write(angleOuvert);
 
- allerChercher("ca", "cest", "1.3.2", "inutile");
-
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
 void loop() {
-
-  // suivreLigne();
-  /*
-  Serial.print("A4:");
-  Serial.println(analogRead(A4));
-  Serial.print("A5:");
-  Serial.println(analogRead(A5));
-  Serial.print("A6:");
-  Serial.println(analogRead(A6));
-  */ 
-  //lireBluetooth();
+  lireBluetooth();
 }

@@ -7,7 +7,7 @@
 
 namespace {
 // HC-05 sur UART2 dans le projet principal.
-HardwareSerial& portBluetooth = Serial2;
+HardwareSerial& portBluetooth = Serial3;
 constexpr unsigned long DEBIT = 9600;
 constexpr unsigned int MAX_LIGNE = 200;
 String reception;
@@ -123,8 +123,9 @@ void lireBluetooth() {
         Serial.println(c);
         if (c == '\r') continue;
         if (c == '\n') {
-            if (ligneTropLongue) portBluetooth.println(F("ERROR|LIGNE_TROP_LONGUE"));
-            else if (reception.length()) traiterLigne(reception);
+            // if (ligneTropLongue) portBluetooth.println(F("ERROR|LIGNE_TROP_LONGUE"));
+            // else if (reception.length()) traiterLigne(reception);
+            traiterLigne(reception);
             ligneTropLongue = false;
             reception = "";
         } else if (!ligneTropLongue) {

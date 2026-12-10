@@ -51,8 +51,8 @@ struct Seuil {
 
 
 static Seuil seuils[NB_COULEURS] = {  // NB_couleurs est le nombre de couleurs à reconnaître
-    {BLEU, 412.50f, 619.60f, 691.50f, 1039.50f, 736.20f, 1106.90f},
-    {ROUGE, 703.80, 862.40, 520.20, 636.90, 653.40, 801.90}
+    {BLEU, 354.60, 434.50, 579.60, 709.50, 605.70, 740.30},
+    {ROUGE, 519.30, 636.90, 406.80, 498.30, 492.30, 603.90}
 };
 
 
@@ -201,7 +201,7 @@ void calibrerCouleur(const char* nom, int index, int duree_ms) {
 // ---------------------------------------------------------------
 void modeCalibration() {
  
-    const char* noms[NB_COULEURS] = { "BLEU"};
+    const char* noms[NB_COULEURS] = { "BLEU", "ROUGE" };
 
     for (int i = 0; i < NB_COULEURS; i++) {
         Serial.print("Place le capteur sur : ");

@@ -68,6 +68,7 @@ bool allerPlacer(const String& numero, const String& type, const String& positio
     allerACoord(position);
     laisserObjet(position);
     retour(position);
+    return true;
 }
 
 bool allerChercher(const String& numero, const String& type, const String& position,
@@ -88,6 +89,7 @@ bool allerChercher(const String& numero, const String& type, const String& posit
 
     // Laisser l'objet se stabiliser
     delay(2500);
+    return true;
 }
 
 void laisserObjet(const String& position){
