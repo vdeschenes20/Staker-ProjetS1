@@ -22,6 +22,10 @@
 #include "Pince_servo.h"
 
 
+float MurMinDist = 99999;
+float PositionMin = 0;
+float AngleParcouru = 0;
+
 float distance_mur_ligne = 15.0f;
 
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
@@ -31,69 +35,33 @@ float distance_mur_ligne = 15.0f;
 // Le CSV est modifié seulement après true.
 // Pour un trajet long, prévoir une machine à états pour continuer à lire
 // la manette et l'arrêt. Ces fonctions synchrones servent au test.
-bool ScannerMur() {
-    distance_mur_ligne = 0.0f;
-    if (!Mouvement2::tourne(DEMI_ANGLE_SCAN, VITESSE_SCAN)) {
-        arreterSurErreur("Echec rotation sonar");
-        return false;
-    }
+void ScannerMur() {
 
-    const float angleDepart = Mouvement2::mesures().angle;
-    float angleActuel = angleDepart;
-    float angleMin = 0.0f;
-    float distanceMin = INFINITY;
-    float distances[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-    float angles[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-    uint8_t nombreMesures = 0;
-    uint8_t prochaineMesure = 0;
-    const unsigned long debut = millis();
-
-    while (angleActuel > angleDepart - 2.0f * DEMI_ANGLE_SCAN) {
-        if (millis() - debut >= TIMEOUT_SCAN_MS ||
-            !Mouvement2::piloter(0.0f, -VITESSE_SCAN)) {
-            arreterSurErreur("Echec balayage sonar");
-            return false;
+    // Tourne vers la droite
+    Mouvement2::tourne(30,20);
+  
+    // Prise des mesures de la distance 
+    for (int i = 0; i < 100; i++) {
+  
+        float distance = sonar.getRange();
+        Serial.print("Distance: ");
+        Serial.println(distance);
+        if (distance < MurMinDist) {
+            MurMinDist = distance;
+            PositionMin = i;
         }
 
-        angleActuel = angleDepart + Mouvement2::mesures().angle;
-        if (angleActuel <= angleDepart - 2.0f * DEMI_ANGLE_SCAN) break;
-
-        float distance;
-        if (!lireDistanceSonar(distance)) {
-            nombreMesures = 0;
-            prochaineMesure = 0;
-        } else {
-            distances[prochaineMesure] = distance;
-            angles[prochaineMesure] = angleActuel;
-            prochaineMesure = (prochaineMesure + 1) % 5;
-            if (nombreMesures < 5) ++nombreMesures;
-
-            if (nombreMesures == 5) {
-                const float distanceMediane = mediane5(distances);
-                float angleMoyen = 0.0f;
-                for (uint8_t i = 0; i < 5; ++i) {
-                    angleMoyen += angles[i];
-                }
-                angleMoyen /= 5.0f;
-                if (distanceMediane < distanceMin) {
-                    distanceMin = distanceMediane;
-                    angleMin = angleMoyen;
-                }
-            }
+        if ((distance > MurMinDist+1.5) && (distance < 40)) {
+            Serial.println("Distance trop grande, on arrête le scan");
+            break;
         }
-        delay(PERIODE_SONAR_MS);
-    }
 
-    Mouvement2::arretMouvement();
-    angleActuel = angleDepart + Mouvement2::mesures().angle;
-    if (!isfinite(distanceMin) ||
-        !Mouvement2::tourne(angleMin - angleActuel, VITESSE_SCAN)) {
-        arreterSurErreur("Aucun alignement sonar valide");
-        return false;
-    }
+        Mouvement2::tourne(-2,15);
+        AngleParcouru = i+1.5; 
+    }   
 
-    distance_mur_ligne = distanceMin;
-    return true;
+    // Retourne à la position minimale
+    Mouvement2::tourne(AngleParcouru-PositionMin, 10);
 }
 
 bool allerPlacer(const String& numero, const String& type, const String& position,

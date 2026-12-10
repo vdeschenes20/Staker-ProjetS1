@@ -26,6 +26,11 @@ const float DISTANCE_CRITIQUE_MUR_SONAR = 6.95f;
 //const float DISTANCE_MUR_LIGNE = 10.0f;
 const float HAUTEURS[2] = {0.06f, 0.228f};
 const float GAP_CANNETTE_ETAGERE = 0.015f;
+static unsigned long delaiDetection = 6000UL;
+const float AngleScan = 30; 
+extern float MurMinDist;
+extern float PositionMin;
+extern float AngleParcouru;
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
 // État : "1" = placé.
@@ -42,7 +47,7 @@ bool allerChercher(const String& numero, const String& type, const String& posit
 
 void laisserObjet(const String& position);
 void prendreObjet(const String& position);
-bool ScannerMur();
+void ScannerMur();
 
 void arretObstacle();
 

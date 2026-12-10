@@ -230,7 +230,7 @@ void calibrerCouleur(const char* nom, int index, int duree_ms) {
 // ---------------------------------------------------------------
 void modeCalibration() {
  
-    const char* noms[NB_COULEURS] = { "BLEU"};
+    const char* noms[NB_COULEURS] = { "BLEU", "ROUGE" };
 
     for (int i = 0; i < NB_COULEURS; i++) {
         Serial.print("Place le capteur sur : ");
