@@ -15,20 +15,22 @@ const int SEUIL_GAUCHE = 105;
 const int SEUIL_CENTRE = 146;
 const int SEUIL_DROITE = 77;
 
-// Paramètres du PID de suivi de ligne (pilotage en vitesse + vitesse angulaire via encodeurs).
-// Adapté à une traction avant (2 moteurs avant + roulette arrière libre).
-constexpr float VITESSE_BASE_MS = 0.09f;           // m/s en ligne droite
-constexpr float REDUCTION_VITESSE_VIRAGE = 0.065f; // Ralentit fort au bord de la ligne (erreur^2) pour ne pas la perdre
+// ============================================================================
+// PARAMÈTRES À AJUSTER POUR PEAUFINER LE SUIVEUR DE LIGNE
+// ============================================================================
+constexpr float VITESSE_BASE_MS = 0.08f;           // m/s en ligne droite
+constexpr float REDUCTION_VITESSE_VIRAGE = 0.045f; // Ralentissement progressif en virage (erreur^2)
 constexpr float ZONE_MORTE_ERREUR = 0.06f;         // Ignore le micro-bruit autour du centre
-constexpr float KP_LIGNE = 13.0f;                  // deg/s par erreur (doux en ligne droite)
-constexpr float KP_VIRAGE = 34.0f;                 // deg/s progressif (erreur^2) au bord / en virage
-constexpr float KI_LIGNE = 0.0f;                   // 0 : les encodeurs égalisent déjà les 2 roues
-constexpr float KD_LIGNE = 4.5f;                   // deg/s par (erreur/s) : amortissement doux sans à-coups
-constexpr float INTEGRALE_MAX_DEG_S = 8.0f;
-constexpr float OMEGA_MAX_DEG_S = 48.0f;           // Vitesse angulaire max en suivi de ligne
 
-constexpr float VITESSE_RECHERCHE_MS = 0.0f;       // Pivote sur place si la ligne est perdue (évite de s'éloigner)
-constexpr float OMEGA_RECHERCHE_DEG_S = 45.0f;     // deg/s pour retrouver la ligne rapidement
+constexpr float KP_LIGNE = 13.0f;                  // deg/s : douceur en ligne droite
+constexpr float KP_VIRAGE = 34.0f;                 // deg/s : force de rappel au bord / en virage
+constexpr float KI_LIGNE = 0.0f;                   // 0 : les encodeurs égalisent déjà les 2 roues
+constexpr float KD_LIGNE = 4.0f;                   // deg/s : amortit les zigzags
+constexpr float INTEGRALE_MAX_DEG_S = 8.0f;
+constexpr float OMEGA_MAX_DEG_S = 46.0f;           // Plafond de vitesse de rotation (deg/s)
+
+constexpr float VITESSE_RECHERCHE_MS = 0.015f;     // Avance très lente si la ligne est perdue
+constexpr float OMEGA_RECHERCHE_DEG_S = 40.0f;     // Vitesse de rotation pour retrouver la ligne
 
 constexpr float RATIO_BLANC_CAPTEUR = 0.65f;       // <= 65 % du seuil considéré comme blanc (0.0)
 constexpr float RATIO_NOIR_CAPTEUR = 1.35f;        // >= 135 % du seuil considéré comme noir (1.0)
@@ -37,7 +39,7 @@ constexpr float SEUIL_SOMME_LIGNE = 0.20f;         // En dessous, ligne considé
 constexpr unsigned long PERIODE_PID_MS = 10UL;     // 100 Hz
 constexpr unsigned long DELAI_REINIT_PID_MS = 250UL; // Réinitialise après une pause (virage, arrêt)
 constexpr float DT_MAX_S = 0.15f;
-constexpr float TAU_FILTRE_ERREUR = 0.04f;         // Lisse les transitions entre les 3 capteurs (s)
+constexpr float TAU_FILTRE_ERREUR = 0.03f;         // Lissage de l'erreur (plus grand = plus doux mais plus lent)
 constexpr float TAU_FILTRE_D = 0.06f;              // Filtre passe-bas sur la dérivée (s)
 
 enum Direction { TOUT_DROIT, GAUCHE, DROITE };

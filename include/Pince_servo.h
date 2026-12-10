@@ -9,8 +9,9 @@
 
 
 const int brocheServo = 4;
-const int angleOuvert = 45;   // À ajuster selon votre pince
-const int angleFerme = 12;     // À ajuster selon votre pince
+const int angleOuvert = 45;     // À ajuster selon votre pince
+const int angleEntrouvert = 22; // Ouverture partielle pour stabiliser la canette
+const int angleFerme = 12;      // À ajuster selon votre pince
  
 const byte STEP_PIN   = 46;
 const byte DIR_PIN    = 47;
@@ -38,6 +39,10 @@ void setupPinceMat();
 void enableMoteur();
 void disableMoteur();
 void faireMouvement(bool sensHoraire, float hauteur);
+void demarrerMouvement(bool sensHoraire, float hauteur);
+bool majMouvementPince();
+void finirMouvementPince();
+void ouvrirPinceDoucement();
 void miseazero();
 
 

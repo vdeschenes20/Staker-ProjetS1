@@ -1,4 +1,5 @@
 // librairies
+#include <math.h>
 #include <Wire.h>
 #include <Adafruit_TCS34725.h>
 #include "capteurCouleur.h"
@@ -61,20 +62,44 @@ static Seuil seuils[NB_COULEURS] = {  // NB_couleurs est le nombre de couleurs �
 
 // ---------------------------------------------------------------
 // IDENTIFICATION DE LA COULEUR
-// Compare la couleur moyenne aux plages du tableau de seuils
-//Prend la décision sur la couleur la plus proche de la moyenne
+// Compare d'abord aux plages brutes calibrées, puis aux proportions
+// RGB normalisées (insensible aux variations de lumière / batterie).
 // ---------------------------------------------------------------
 CouleurId identifierCouleur(Couleur m) {
+    const float somme = m.R + m.G + m.B;
+    if (somme < 300.0f) {
+        return AUCUN;
+    }
+
+    const float r = m.R / somme;
+    const float g = m.G / somme;
+    const float b = m.B / somme;
+
     for (int i = 0; i < NB_COULEURS; i++) {
         if (m.R >= seuils[i].minR && m.R <= seuils[i].maxR &&
             m.G >= seuils[i].minG && m.G <= seuils[i].maxG &&
-            m.B >= seuils[i].minB && m.B <= seuils[i].maxB) {/*
-            Serial.print("Couleur reconnue : ");
-            Serial.println(nomCouleur(seuils[i].id));*/
+            m.B >= seuils[i].minB && m.B <= seuils[i].maxB) {
             return seuils[i].id;
-            
         }
-    }    // aucune couleur ne correspond aux seuils return AUCUN
+
+        const float cR = 0.5f * (seuils[i].minR + seuils[i].maxR);
+        const float cG = 0.5f * (seuils[i].minG + seuils[i].maxG);
+        const float cB = 0.5f * (seuils[i].minB + seuils[i].maxB);
+        const float cSomme = cR + cG + cB;
+        if (cSomme <= 0.0f) continue;
+
+        if (somme >= 0.40f * cSomme && somme <= 2.00f * cSomme) {
+            const float rRef = cR / cSomme;
+            const float gRef = cG / cSomme;
+            const float bRef = cB / cSomme;
+            constexpr float TOL_RATIO = 0.045f;
+            if (fabsf(r - rRef) <= TOL_RATIO &&
+                fabsf(g - gRef) <= TOL_RATIO &&
+                fabsf(b - bRef) <= TOL_RATIO) {
+                return seuils[i].id;
+            }
+        }
+    }
     return AUCUN;
 }
 
@@ -105,6 +130,7 @@ static CouleurId voter(const CouleurId lectures[]) {
 static Couleur lireCapteurRapide() {
     Couleur c = {0.0f, 0.0f, 0.0f};
     if (!capteurInitialise) return c;
+    (void)capteur.read16(TCS34725_CDATAL);
     c.R = capteur.read16(TCS34725_RDATAL);
     c.G = capteur.read16(TCS34725_GDATAL);
     c.B = capteur.read16(TCS34725_BDATAL);

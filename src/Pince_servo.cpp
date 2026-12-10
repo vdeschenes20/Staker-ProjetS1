@@ -56,17 +56,19 @@ void disableMoteur() {
   digitalWrite(ENABLE_PIN, HIGH); // HIGH = driver désactivé
 }
 
-void faireMouvement(bool sensHoraire, float hauteur) {
-sensHoraire = !sensHoraire;
-    float rpm = RPM;
-    float tours = hauteur/LONGUEUR_TOUR;
+static bool mouvementPinceActif = false;
+
+void demarrerMouvement(bool sensHoraire, float hauteur) {
+  sensHoraire = !sensHoraire;
+  float rpm = RPM;
+  float tours = hauteur / LONGUEUR_TOUR;
   if (rpm <= 0 || tours <= 0) {
     return;
   }
 
   enableMoteur();
 
-  const float vitessePasParSeconde = rpm * PAS_PAR_TOUR / 60.0;
+  const float vitessePasParSeconde = rpm * PAS_PAR_TOUR / 60.0f;
   moteur.setMaxSpeed(vitessePasParSeconde);
   moteur.setAcceleration(ACCELERATION);
 
@@ -76,10 +78,40 @@ sensHoraire = !sensHoraire;
   }
 
   moteur.move(nombreDePas);
+  mouvementPinceActif = true;
+}
 
-  while (moteur.distanceToGo() != 0) {
-    moteur.run();
+bool majMouvementPince() {
+  if (!mouvementPinceActif) {
+    return false;
   }
-
+  if (moteur.distanceToGo() != 0) {
+    moteur.run();
+    return true;
+  }
   disableMoteur(); // coupe le courant après le mouvement
+  mouvementPinceActif = false;
+  return false;
+}
+
+void finirMouvementPince() {
+  while (majMouvementPince()) {
+  }
+}
+
+void faireMouvement(bool sensHoraire, float hauteur) {
+  demarrerMouvement(sensHoraire, hauteur);
+  finirMouvementPince();
+}
+
+void ouvrirPinceDoucement() {
+  // 1. Entrouvrir légèrement pour relâcher la canette tout en la gardant droite
+  pince.write(angleEntrouvert);
+  delay(800);
+
+  // 2. Ouvrir progressivement jusqu'à l'ouverture complète
+  for (int angle = angleEntrouvert + 1; angle <= angleOuvert; angle++) {
+    pince.write(angle);
+    delay(25);
+  }
 }

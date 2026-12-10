@@ -25,7 +25,7 @@ float MurMinDist = 99999;
 float PositionMin = 0;
 float AngleParcouru = 0;
 
-float distance_mur_ligne = 0.0f;
+float distance_mur_ligne = 15.0f;
 
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
@@ -65,30 +65,41 @@ void ScannerMur() {
 
 bool allerPlacer(const String& numero, const String& type, const String& position,
                  const String& etat) {
+    delaiDetection = 6000UL;
+    disableMoteur();
+    Mouvement2::tourne(180.0f, 50.0f);
+    reinitialiserSuiveurLigne();
     allerACoord(position);
     laisserObjet(position);
     retour(position);
+    finirMouvementPince();
     return true;
 }
 
 bool allerChercher(const String& numero, const String& type, const String& position,
                    const String& etat) {
+    delaiDetection = 6000UL;
+    disableMoteur();
+    Mouvement2::tourne(180.0f, 50.0f);
+    reinitialiserSuiveurLigne();
     allerACoord(position);
     prendreObjet(position);
     retour(position);
     
-    // Déposer l'objet au plus bas
+    // Attendre la fin de la descente si elle n'est pas déjà terminée pendant le retour
+    finirMouvementPince();
+
+    // Déposer l'objet (la pince est maintenant au niveau 1 = niveau de dépôt)
     envoyerTexteBluetooth("Deposer l'objet");
     Serial.println("Deposer l'objet");
-    faireMouvement(false, GAP_CANNETTE_ETAGERE);
 
-    // Ouverture de la pince
+    // Ouverture progressive de la pince
     envoyerTexteBluetooth("Ouverture de la pince");
     Serial.println("Ouverture de la pince");
-    pince.write(angleOuvert);
+    ouvrirPinceDoucement();
 
     // Laisser l'objet se stabiliser
-    delay(2500);
+    delay(1500);
     return true;
 }
 
@@ -104,35 +115,44 @@ void laisserObjet(const String& position){
     envoyerTexteBluetooth("Hauteur de la pince correcte, s'avancer");
     Serial.println("Hauteur de la pince correcte, s'avancer");
     
-    // Avancer avec sonar
-    while(sonar.getRange() > DISTANCE_CRITIQUE_MUR_SONAR){
-        Mouvement2::avance(0.02);
+    // Avancer avec sonar (filtre les timeouts 0 et espace les pings de 35 ms)
+    float distSonar = 999.0f;
+    unsigned long dernierPingMs = 0UL;
+    while (distSonar > DISTANCE_CRITIQUE_MUR_SONAR) {
+        Mouvement2::avance(0.02f);
+        if (millis() - dernierPingMs >= 35UL) {
+            dernierPingMs = millis();
+            float d = sonar.getRange();
+            if (d > 2.0f) {
+                distSonar = d;
+            }
+        }
     }
 
+    const float distanceAvanceeCm = Mouvement2::mesures().x * 100.0f;
     envoyerTexteBluetooth("Distance atteinte");
     Serial.println("Distance atteinte");
     Mouvement2::arretMouvement();
 
-    // Déposer l'objet au plus bas
+    // Déposer l'objet doucement sur l'étagère
     envoyerTexteBluetooth("Deposer l'objet");
     Serial.println("Deposer l'objet");
     faireMouvement(false, GAP_CANNETTE_ETAGERE);
 
-    // Ouverture de la pince
+    // Ouverture progressive de la pince
     envoyerTexteBluetooth("Ouverture de la pince");
     Serial.println("Ouverture de la pince");
-    pince.write(angleOuvert);
+    ouvrirPinceDoucement();
 
     // Laisser l'objet se stabiliser
-    delay(2500);
+    delay(1500);
     
-    // Reculer avec sonar
+    // Reculer exactement de la distance avancée (aux encodeurs : insensible à la canette devant le sonar)
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
     AX_BuzzerON();
-
-    while(sonar.getRange() < distance_mur_ligne){
-        Mouvement2::avance(-0.05);
+    if (distanceAvanceeCm > 0.5f) {
+        Mouvement2::avanceDistance(-distanceAvanceeCm, 0.05f);
     }
     Mouvement2::arretMouvement();
     AX_BuzzerOFF();
@@ -141,11 +161,9 @@ void laisserObjet(const String& position){
     pince.write(angleFerme);
     envoyerTexteBluetooth("Fermeture de la pince");
     Serial.println("Fermeture de la pince");
-    /*
-    // Descendre la pince
-    faireMouvement(false, HAUTEURS[niveau-1]);
-    envoyerTexteBluetooth("Pince descendue");
-    Serial.println("Pince descendue");*/
+
+    // Lancer la descente de la pince en parallèle du retour au dépôt
+    demarrerMouvement(false, HAUTEURS[niveau - 1]);
 }
 
 void prendreObjet(const String& position){
@@ -164,13 +182,21 @@ void prendreObjet(const String& position){
     // Ouverture de la pince
     pince.write(angleOuvert);
     
-    // Avancer avec sonar
-    while(sonar.getRange() > DISTANCE_CRITIQUE_MUR_SONAR){
-        Mouvement2::avance(0.02);
-        Serial.println("Approche de l'étagère");
-        Serial.println(sonar.getRange());
+    // Avancer avec sonar (filtre les timeouts 0 et espace les pings de 35 ms)
+    float distSonar = 999.0f;
+    unsigned long dernierPingMs = 0UL;
+    while (distSonar > DISTANCE_CRITIQUE_MUR_SONAR) {
+        Mouvement2::avance(0.02f);
+        if (millis() - dernierPingMs >= 35UL) {
+            dernierPingMs = millis();
+            float d = sonar.getRange();
+            if (d > 2.0f) {
+                distSonar = d;
+            }
+        }
     }
 
+    const float distanceAvanceeCm = Mouvement2::mesures().x * 100.0f;
     envoyerTexteBluetooth("Distance atteinte");
     Serial.println("Distance atteinte");
     Mouvement2::arretMouvement();
@@ -185,40 +211,22 @@ void prendreObjet(const String& position){
     envoyerTexteBluetooth("Objet acquis");
     Serial.println("Objet acquis");
     
-    // Reculer avec sonar
+    // Reculer exactement de la distance avancée (aux encodeurs)
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
-
-    unsigned long dernierOn = millis();
-    unsigned long dernierOff = millis() - 100;
-        
-    while(sonar.getRange() < distance_mur_ligne){
-        Mouvement2::avance(-0.05);
-        if (millis() >= dernierOn + 200) {
-            set_DELrgb_color(255,255,0);
-            AX_BuzzerON();
-            dernierOn = millis();
-        }
-        if (millis() >= dernierOff + 200) {
-            set_DELrgb_color(0,0,0);
-            AX_BuzzerOFF();
-            dernierOff = millis();
-        }
+    set_DELrgb_color(255, 255, 0);
+    AX_BuzzerON();
+    if (distanceAvanceeCm > 0.5f) {
+        Mouvement2::avanceDistance(-distanceAvanceeCm, 0.05f);
     }
-    set_DELrgb_color(255,255,0);
     AX_BuzzerOFF();
-
     Mouvement2::arretMouvement();
 
-    // Descendre la pince
-    faireMouvement(false, GAP_CANNETTE_ETAGERE);
-    envoyerTexteBluetooth("Pince descendue");
-    Serial.println("Pince descendue");
-    /*
-    // Descendre la pince
-    faireMouvement(false, HAUTEURS[niveau-1] + GAP_CANNETTE_ETAGERE);
-    envoyerTexteBluetooth("Pince descendue");
-    Serial.println("Pince descendue");*/
+    // Lancer la descente vers le niveau 1 (HAUTEURS[0]) en parallèle du retour au dépôt
+    const float descenteVersNiveau1 = (HAUTEURS[niveau - 1] - HAUTEURS[0]) + GAP_CANNETTE_ETAGERE;
+    demarrerMouvement(false, descenteVersNiveau1);
+    envoyerTexteBluetooth("Descente de la pince vers le niveau 1");
+    Serial.println("Descente de la pince vers le niveau 1");
 }
 
 void arretObstacle(){
@@ -262,6 +270,7 @@ void allerACoord(const String& position){
     set_DELrgb_color(0,255,0); // vert suit ligne
 
     unsigned long temps_derniere_detection = 0UL;
+    bool aDejaDetecte = false;
 
     // Se rendre jusqu'à jonction
     // Ne pas virer au même endroit en fonction de la rangée
@@ -277,12 +286,13 @@ void allerACoord(const String& position){
                 set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
-            if(estBleu && millis() - temps_derniere_detection > delaiDetection){
+            if(estBleu && (!aDejaDetecte || millis() - temps_derniere_detection > delaiDetection)){
                 nbLectures++;
                 AX_BuzzerON();
                 delay(50);
                 AX_BuzzerOFF();
                 temps_derniere_detection = millis();
+                aDejaDetecte = true;
             }
         }
     }
@@ -299,12 +309,13 @@ void allerACoord(const String& position){
                 set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
-            if(estBleu && millis() - temps_derniere_detection > delaiDetection){
+            if(estBleu && (!aDejaDetecte || millis() - temps_derniere_detection > delaiDetection)){
                 nbLectures++;
                 AX_BuzzerON();
                 delay(50);
                 AX_BuzzerOFF();
                 temps_derniere_detection = millis();
+                aDejaDetecte = true;
             }
         }
     }
@@ -401,12 +412,16 @@ void retour(const String& position){
     Serial.println("En route");
     set_DELrgb_color(0,255,0); // vert
 
-    // Se rendre jusqu'à jonction
+    // Se rendre jusqu'à jonction (la pince continue de descendre en parallèle)
     while (nbLectures < 1){
+        majMouvementPince();
         if(mesureSonar()) arretObstacle();
         suivreLigne();
         if (mesurerCouleur() == ROUGE) {
             nbLectures++;
+            AX_BuzzerON();
+            delay(50);
+            AX_BuzzerOFF();
         }
     }
 
@@ -425,6 +440,7 @@ void retour(const String& position){
         Mouvement2::tourne(-65.0f, 25.0f);
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
         while(mesures.centre <= 146) {
+            majMouvementPince();
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
         }
@@ -451,6 +467,7 @@ void retour(const String& position){
     reinitialiserSuiveurLigne();
 
     while(nbLectures < 1){
+        majMouvementPince();
         if (mesureSonar()) arretObstacle();
         suivreLigne();
         if(mesurerCouleur() == BLEU) nbLectures++;

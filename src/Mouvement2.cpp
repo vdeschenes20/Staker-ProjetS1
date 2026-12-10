@@ -391,10 +391,11 @@ bool piloter(float vitesse, float omega_deg_s) {
     float dt;
     if (!echantillon(dt)) return true;
 
-    const float accelLin = fabsf(vitesse) < fabsf(vReference) ? DECEL_LINEAIRE : ACCEL_LINEAIRE;
+    constexpr float DECEL_PILOTAGE = 0.40f;
+    const float accelLin = fabsf(vitesse) < fabsf(vReference) ? DECEL_PILOTAGE : ACCEL_LINEAIRE;
     vReference = approche(vReference, vitesse, accelLin * dt);
 
-    constexpr float ACCEL_OMEGA_PILOTAGE = 160.0f * RAD_PAR_DEG;
+    constexpr float ACCEL_OMEGA_PILOTAGE = 220.0f * RAD_PAR_DEG;
     omegaReference = approche(omegaReference, omegaCible, ACCEL_OMEGA_PILOTAGE * dt);
 
     const float demiEcart = ECART_ROUES * 0.5f;
