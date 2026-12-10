@@ -8,6 +8,7 @@
 namespace {
 // HC-05 sur UART2 dans le projet principal.
 HardwareSerial& portBluetooth = Serial3;
+HardwareSerial& portBluetooth = Serial3;
 constexpr unsigned long DEBIT = 9600;
 constexpr unsigned int MAX_LIGNE = 200;
 String reception;

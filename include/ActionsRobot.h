@@ -31,6 +31,8 @@ const float AngleScan = 30;
 extern float MurMinDist;
 extern float PositionMin;
 extern float AngleParcouru;
+extern bool okBluetooth;
+extern bool okBouton;
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
 // État : "1" = placé.
@@ -50,7 +52,6 @@ void prendreObjet(const String& position);
 void ScannerMur();
 
 void arretObstacle();
-
 
 void allerACoord(const String& position);
 void retour(const String& position);
