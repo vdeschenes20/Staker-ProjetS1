@@ -39,7 +39,7 @@ void setup() {
   //CalibrationSuiveurLigne();
   //ScannerMur();
   //pince.write(angleOuvert);
-  allerChercher("1","2","1.1.1","3");
+  allerPlacer("1","2","2.2.1","3");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.

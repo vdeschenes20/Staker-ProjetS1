@@ -68,7 +68,15 @@ bool allerPlacer(const String& numero, const String& type, const String& positio
                  const String& etat) {
     delaiDetection = 6000UL;
     disableMoteur();
+    faireMouvement(true, HAUTEURS[0]);
+    while(mesurerCouleur()!=BLEU){
+        Mouvement2::avance(0.05f);
+    }
+    Mouvement2::arretMouvement();
+    pince.write(angleFerme);
+    Mouvement2::avanceDistance(-20, 0.1f);
     Mouvement2::tourne(180.0f, 50.0f);
+    reinitialiserCouleur();
     reinitialiserSuiveurLigne();
     allerACoord(position);
     laisserObjet(position);
@@ -82,6 +90,7 @@ bool allerChercher(const String& numero, const String& type, const String& posit
                    const String& etat) {
     delaiDetection = 6000UL;
     disableMoteur();
+    Mouvement2::avanceDistance(-20, 0.1f);
     Mouvement2::tourne(180.0f, 50.0f);
     reinitialiserSuiveurLigne();
     allerACoord(position);
@@ -295,7 +304,7 @@ void allerACoord(const String& position){
 
 
     unsigned long temps_derniere_detection = 0UL;
-    bool aDejaDetecte = false;
+    reinitialiserCouleur();
 
     // Se rendre jusqu'à jonction
     // Ne pas virer au même endroit en fonction de la rangée
@@ -314,13 +323,12 @@ void allerACoord(const String& position){
                 set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
-            if(estBleu && (!aDejaDetecte || millis() - temps_derniere_detection > delaiDetection)){
+            if(estBleu &&  millis() - temps_derniere_detection > delaiDetection){
                 nbLectures++;
                 AX_BuzzerON();
                 delay(50);
                 AX_BuzzerOFF();
                 temps_derniere_detection = millis();
-                aDejaDetecte = true;
             }
         }
     }
@@ -340,13 +348,12 @@ void allerACoord(const String& position){
                 set_DELrgb_color(0, 0, 255);    //bleu
                 }
 
-            if(estBleu && (!aDejaDetecte || millis() - temps_derniere_detection > delaiDetection)){
+            if(estBleu &&  millis() - temps_derniere_detection > delaiDetection){
                 nbLectures++;
                 AX_BuzzerON();
                 delay(50);
                 AX_BuzzerOFF();
                 temps_derniere_detection = millis();
-                aDejaDetecte = true;
             }
         }
     }
@@ -372,7 +379,7 @@ void allerACoord(const String& position){
 
         Mouvement2::tourne(60.0f, 30.0f);
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-        while(mesures.centre <= 146) {
+        while(mesures.centre <= 250) {
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
         }
@@ -385,6 +392,7 @@ void allerACoord(const String& position){
     nbLectures = 0;
     Mouvement2::desactiverPID();
     reinitialiserSuiveurLigne();
+    reinitialiserCouleur();
 
 
     accepterDetection = true;
@@ -401,7 +409,7 @@ void allerACoord(const String& position){
 
 
         if(estBleu && millis() - temps_derniere_detection > delaiDetection && accepterDetection){
-            if(nbLectures==0) delaiDetection= 2000UL;
+            if(nbLectures==0) delaiDetection = 2000UL;
             nbLectures++;
             AX_BuzzerON();
             delay(50);
@@ -433,9 +441,6 @@ void allerACoord(const String& position){
    
     envoyerTexteBluetooth("Rotation effectuee, s'avancer");
     Serial.println("Rotation effectuee, s'avancer");
-
-
-    // ScannerMur();
 }
 
 
@@ -456,6 +461,10 @@ void retour(const String& position){
     else if(rangee % 2 == 1){
         Mouvement2::tourne(-90, 50);
     }
+
+    Mouvement2::desactiverPID();
+    reinitialiserSuiveurLigne();
+    reinitialiserCouleur();
 
 
     envoyerTexteBluetooth("En route");
@@ -492,7 +501,8 @@ void retour(const String& position){
         delay(50);
         Mouvement2::tourne(-65.0f, 25.0f);
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-        while(mesures.centre <= 146) {
+        unsigned long tempsrose = millis();
+        while(mesures.centre <= 350 || millis() - tempsrose < 350 ) {
             majMouvementPince();
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
@@ -532,7 +542,7 @@ void retour(const String& position){
 
 
     Mouvement2::arretMouvement();
-
+    pince.write(angleOuvert);
 
     envoyerTexteBluetooth("Arrive a destination");
     Serial.println("Arrive a destination");

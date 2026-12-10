@@ -13,9 +13,9 @@ const int angleOuvert = 45;     // À ajuster selon votre pince
 const int angleEntrouvert = 22; // Ouverture partielle pour stabiliser la canette
 const int angleFerme = 12;      // À ajuster selon votre pince
  
-const byte STEP_PIN   = 46;
-const byte DIR_PIN    = 47;
-const byte ENABLE_PIN = 49;
+const byte STEP_PIN   = 45;
+const byte DIR_PIN    = 39;
+const byte ENABLE_PIN = 41;
 
 // À adapter au moteur et au réglage des broches MS1/MS2/MS3.
 const long PAS_MOTEUR_PAR_TOUR = 100; // moteur 1,8°
@@ -25,7 +25,7 @@ const float RPM = 120.0f;
 const int MICRO_PAS = 1;              // 1, 2, 4, 8 ou 16
 const long PAS_PAR_TOUR = PAS_MOTEUR_PAR_TOUR * MICRO_PAS;
 
-const float ACCELERATION = 400.0; // pas/s²
+const float ACCELERATION = 200.0; // pas/s²
 
 const int LIMIT_PIN = 27;
 const float MAX_RPM_CALBRATION = 360.0f;

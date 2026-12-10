@@ -140,36 +140,47 @@ static Couleur lireCapteurRapide() {
     return c;
 }
 
+static CouleurId lecturesCouleur[NB_LECTURES];
+static int indexCouleur = 0;   // où écrire la prochaine mesure
+static int nbLecturesCouleur = 0; // combien de mesures valides au départ
+static unsigned long derniereLectureCouleurMs = 0UL;
+static CouleurId derniereDecisionCouleur = AUCUN;
+static bool dejaLuCouleur = false;
+
+void reinitialiserCouleur() {
+    for (int i = 0; i < NB_LECTURES; i++) {
+        lecturesCouleur[i] = AUCUN;
+    }
+    indexCouleur = 0;
+    nbLecturesCouleur = 0;
+    derniereLectureCouleurMs = 0UL;
+    derniereDecisionCouleur = AUCUN;
+    dejaLuCouleur = false;
+}
+
 // Prend UNE mesure toutes les ~55 ms (sans bloquer le suivi de ligne avec delay)
 // et la met dans un buffer circulaire.
 // Retourne la couleur qui a au moins SEUIL_VOTES votes sur les
 // NB_LECTURES dernières mesures, sinon AUCUN.
 CouleurId mesurerCouleur() {
-    static CouleurId lectures[NB_LECTURES];
-    static int index = 0;   // où écrire la prochaine mesure
-    static int nb = 0;      // combien de mesures valides au départ
-    static unsigned long derniereLectureMs = 0UL;
-    static CouleurId derniereDecision = AUCUN;
-    static bool dejaLu = false;
-
     const unsigned long maintenant = millis();
-    if (dejaLu && (maintenant - derniereLectureMs < 55UL)) {
-        return derniereDecision;
+    if (dejaLuCouleur && (maintenant - derniereLectureCouleurMs < 55UL)) {
+        return derniereDecisionCouleur;
     }
-    dejaLu = true;
-    derniereLectureMs = maintenant;
+    dejaLuCouleur = true;
+    derniereLectureCouleurMs = maintenant;
 
-    lectures[index] = identifierCouleur(lireCapteurRapide());
-    index = (index + 1) % NB_LECTURES;
+    lecturesCouleur[indexCouleur] = identifierCouleur(lireCapteurRapide());
+    indexCouleur = (indexCouleur + 1) % NB_LECTURES;
 
-    if (nb < NB_LECTURES) nb++;
-    if (nb < NB_LECTURES) {
-        derniereDecision = AUCUN;
+    if (nbLecturesCouleur < NB_LECTURES) nbLecturesCouleur++;
+    if (nbLecturesCouleur < NB_LECTURES) {
+        derniereDecisionCouleur = AUCUN;
         return AUCUN;   // buffer pas encore plein
     }
 
-    derniereDecision = voter(lectures);
-    return derniereDecision;
+    derniereDecisionCouleur = voter(lecturesCouleur);
+    return derniereDecisionCouleur;
 }
 
 

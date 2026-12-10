@@ -29,7 +29,7 @@ constexpr float KD_LIGNE = 4.0f;                   // deg/s : amortit les zigzag
 constexpr float INTEGRALE_MAX_DEG_S = 8.0f;
 constexpr float OMEGA_MAX_DEG_S = 46.0f;           // Plafond de vitesse de rotation (deg/s)
 
-constexpr float VITESSE_RECHERCHE_MS = 0.015f;     // Avance très lente si la ligne est perdue
+constexpr float VITESSE_RECHERCHE_MS = 0.0f;       // Pivote sur place si la ligne est perdue (évite de s'éloigner)
 constexpr float OMEGA_RECHERCHE_DEG_S = 40.0f;     // Vitesse de rotation pour retrouver la ligne
 
 constexpr float RATIO_BLANC_CAPTEUR = 0.65f;       // <= 65 % du seuil considéré comme blanc (0.0)
