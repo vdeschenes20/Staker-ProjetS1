@@ -68,7 +68,7 @@ bool allerPlacer(const String& numero, const String& type, const String& positio
                  const String& etat) {
     delaiDetection = 6000UL;
     disableMoteur();
-    faireMouvement(true, HAUTEURS[0]);
+    majMouvementPince();
     while(mesurerCouleur()!=BLEU){
         Mouvement2::avance(0.05f);
     }
@@ -124,7 +124,10 @@ void laisserObjet(const String& position){
 
 
     // Lever la pince
-    faireMouvement(true, HAUTEURS[niveau-1] + GAP_CANNETTE_ETAGERE);
+    if(niveau > 1)
+    {
+        faireMouvement(true, HAUTEURS[niveau-1] + GAP_CANNETTE_ETAGERE);
+    }
 
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, s'avancer");
@@ -179,7 +182,7 @@ void laisserObjet(const String& position){
     Serial.println("Fermeture de la pince");
 
     // Lancer la descente de la pince en parallèle du retour au dépôt
-    demarrerMouvement(false, HAUTEURS[niveau - 1]);
+    faireMouvement(false, HAUTEURS[niveau - 1]);
 }
 
 
@@ -193,7 +196,10 @@ void prendreObjet(const String& position){
 
 
     // Lever la pince
-    faireMouvement(true, HAUTEURS[niveau-1]);
+    if(niveau > 1)
+    {
+        faireMouvement(true, HAUTEURS[niveau-1]);
+    }
 
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, ouverture de la pince");

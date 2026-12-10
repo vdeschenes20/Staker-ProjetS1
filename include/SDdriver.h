@@ -11,6 +11,9 @@
 #include <SdFat.h>
 #include "DataBase.h"
 
+constexpr uint8_t MOSI_PIN = 40;
+constexpr uint8_t MISO_PIN = 49;
+constexpr uint8_t SCK_PIN = 44;
 constexpr uint8_t CS_PIN = 48;
 
 // Résultat distinct pour fin de fichier et ligne invalide.

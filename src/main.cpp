@@ -39,7 +39,7 @@ void setup() {
   //CalibrationSuiveurLigne();
   //ScannerMur();
   //pince.write(angleOuvert);
-  allerPlacer("1","2","2.2.1","3");
+  // allerPlacer("1","2","2.2.1","3");
 }
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
@@ -54,5 +54,5 @@ void loop() {
   Serial.print("A6:");
   Serial.println(analogRead(A6));
   */ 
-  //lireBluetooth();
+  lireBluetooth();
 }
