@@ -8,8 +8,8 @@
 // ---------------------------------------------------------------
 #define NB_COULEURS     2    // nombre de couleurs à reconnaître
 #define MARGE          0.10f // marge de sécurité autour des min/max mesurés
-#define NB_LECTURES     4   // nombre de lectures pour la décision finale
-#define SEUIL_VOTES     3    // nombre de lectures identiques requis pour prendre une décision
+#define NB_LECTURES     3   // nombre de lectures pour la décision finale
+#define SEUIL_VOTES     2    // nombre de lectures identiques requis pour prendre une décision
 
 // ---------------------------------------------------------------
 // TYPES

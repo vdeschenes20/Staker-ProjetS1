@@ -40,15 +40,15 @@ bool allerChercher(const String& numero, const String& type, const String& posit
                    const String& etat);
 
 
-bool laisserObjet(const String& position);
-bool prendreObjet(const String& position);
+void laisserObjet(const String& position);
+void prendreObjet(const String& position);
 bool ScannerMur();
 
-bool arretObstacle();
+void arretObstacle();
 
 
-bool allerACoord(const String& position);
-bool retour(const String& position);
+void allerACoord(const String& position);
+void retour(const String& position);
 
 
 int getRangee(const String& p_position);
