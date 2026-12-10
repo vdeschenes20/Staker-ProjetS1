@@ -9,6 +9,7 @@ void setupPinceMat() {
   pince.write(angleOuvert);
   pinMode(ENABLE_PIN, OUTPUT);
   miseazero();
+  faireMouvement(true, 0.06f);
   disableMoteur(); 
 }
 

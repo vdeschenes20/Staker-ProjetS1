@@ -24,6 +24,7 @@ int nb2 = 25;
 // Bluetooth.cpp configure Serial2. Éviter BluetoothInit() de LibRobus,
 // qui reconfigure Serial2 à un autre débit.
 void setup() {
+
   BoardInit();
   Serial.begin(9600);
   setupPinceMat();
@@ -39,20 +40,27 @@ void setup() {
   //CalibrationSuiveurLigne();
   //ScannerMur();
   //pince.write(angleOuvert);
-  allerPlacer("1","2","2.2.1","3");
-}
+  allerChercher("bla", "bla","4.1.1","bla");
+  allerPlacer("bla", "bla","3.2.1","bla");
+  allerChercher("bla", "bla","1.2.2","bla");
+} 
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
 void loop() {
 
-  // suivreLigne();
-  /*
-  Serial.print("A4:");
-  Serial.println(analogRead(A4));
-  Serial.print("A5:");
-  Serial.println(analogRead(A5));
-  Serial.print("A6:");
-  Serial.println(analogRead(A6));
-  */ 
+
+  
+  // Serial.print("A4:");
+  // Serial.println(analogRead(A4));
+  // delay(100);
+  // Serial.print("A5:");
+  // Serial.println(analogRead(A5));
+  // delay(100);
+  // Serial.print("A6:");
+  // Serial.println(analogRead(A6));
+  // delay(100);
+  
+  
+
   //lireBluetooth();
 }

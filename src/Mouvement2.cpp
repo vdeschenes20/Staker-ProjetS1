@@ -384,7 +384,8 @@ bool piloter(float vitesse, float omega_deg_s) {
     if (interruption()) return false;
     vitesse = borne(vitesse, -VITESSE_LINEAIRE_MAX, VITESSE_LINEAIRE_MAX);
     const float omegaCible = borne(omega_deg_s, -VITESSE_ANGULAIRE_MAX, VITESSE_ANGULAIRE_MAX) * RAD_PAR_DEG;
-    if (mode != Mode::Pilotage || (millis() - local.dernier > INTERVALLE_MAX_APPELS_MS)) {
+    constexpr unsigned long INTERVALLE_MAX_PILOTAGE_MS = 350;
+    if (mode != Mode::Pilotage || (millis() - local.dernier > INTERVALLE_MAX_PILOTAGE_MS)) {
         initialiser(Mode::Pilotage);
         return true;
     }

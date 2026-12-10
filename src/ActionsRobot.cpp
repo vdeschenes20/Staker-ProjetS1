@@ -28,6 +28,35 @@ float AngleParcouru = 0;
 
 float distance_mur_ligne = 15.0f;
 
+// Recule de distanceCm aux encodeurs avec bip + clignotant jaune style chariot élévateur
+// (1250 Hz, rythme 450 ms ON / 450 ms OFF).
+static void reculerAvecAlarme(float distanceCm, float vitesse) {
+    if (distanceCm <= 0.5f) return;
+    const float cibleM = distanceCm / 100.0f;
+    Mouvement2::desactiverPID();
+
+    unsigned long dernierBipMs = 0UL;
+    bool premierBip = true;
+    const unsigned long debut = millis();
+
+    while (fabsf(Mouvement2::mesures().x) < cibleM && (millis() - debut < 10000UL)) {
+        Mouvement2::avance(-vitesse);
+        const unsigned long maintenant = millis();
+        if (premierBip || (maintenant - dernierBipMs >= 900UL)) {
+            AX_BuzzerON(1250, 450);
+            set_DELrgb_color(255, 255, 0); // jaune allumé pendant le bip
+            dernierBipMs = maintenant;
+            premierBip = false;
+        } else if (maintenant - dernierBipMs >= 450UL) {
+            set_DELrgb_color(0, 0, 0);     // éteint entre deux bips
+        }
+        delay(5);
+    }
+    Mouvement2::arretMouvement();
+    AX_BuzzerOFF();
+    set_DELrgb_color(255, 255, 0);
+}
+
 // La base valide la case avant l'appel. Position : colonne,rang,hauteur.
 // Numéro : texte, par exemple "001". "---" signifie aucun numéro.
 // État : "1" = placé.
@@ -68,7 +97,7 @@ bool allerPlacer(const String& numero, const String& type, const String& positio
                  const String& etat) {
     delaiDetection = 6000UL;
     disableMoteur();
-    faireMouvement(true, HAUTEURS[0]);
+    majMouvementPince();
     while(mesurerCouleur()!=BLEU){
         Mouvement2::avance(0.05f);
     }
@@ -123,9 +152,8 @@ void laisserObjet(const String& position){
     Serial.println("Alignement correct, monter la pince");
 
 
-    // Lever la pince
-    faireMouvement(true, HAUTEURS[niveau-1] + GAP_CANNETTE_ETAGERE);
-
+    // Lever la pince (pour niveau 1 ET niveau 2, toujours avec le gap au-dessus de l'étagère)
+    faireMouvement(true, HAUTEURS[niveau - 1] + GAP_CANNETTE_ETAGERE);
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, s'avancer");
     Serial.println("Hauteur de la pince correcte, s'avancer");
@@ -165,12 +193,7 @@ void laisserObjet(const String& position){
     // Reculer exactement de la distance avancée (aux encodeurs : insensible à la canette devant le sonar)
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
-    AX_BuzzerON();
-    if (distanceAvanceeCm > 0.5f) {
-        Mouvement2::avanceDistance(-distanceAvanceeCm, 0.05f);
-    }
-    Mouvement2::arretMouvement();
-    AX_BuzzerOFF();
+    reculerAvecAlarme(distanceAvanceeCm, 0.05f);
 
 
     // Fermeture de la pince
@@ -179,7 +202,7 @@ void laisserObjet(const String& position){
     Serial.println("Fermeture de la pince");
 
     // Lancer la descente de la pince en parallèle du retour au dépôt
-    demarrerMouvement(false, HAUTEURS[niveau - 1]);
+    faireMouvement(false, HAUTEURS[niveau - 1]);
 }
 
 
@@ -193,7 +216,11 @@ void prendreObjet(const String& position){
 
 
     // Lever la pince
-    faireMouvement(true, HAUTEURS[niveau-1]);
+    if(niveau > 1)
+    {
+        faireMouvement(true, HAUTEURS[niveau-1]);
+    }
+
 
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, ouverture de la pince");
@@ -237,13 +264,7 @@ void prendreObjet(const String& position){
     // Reculer exactement de la distance avancée (aux encodeurs)
     envoyerTexteBluetooth("Recul");
     Serial.println("Recul");
-    set_DELrgb_color(255, 255, 0);
-    AX_BuzzerON();
-    if (distanceAvanceeCm > 0.5f) {
-        Mouvement2::avanceDistance(-distanceAvanceeCm, 0.05f);
-    }
-    AX_BuzzerOFF();
-    Mouvement2::arretMouvement();
+    reculerAvecAlarme(distanceAvanceeCm, 0.05f);
 
     // Lancer la descente vers le niveau 1 (HAUTEURS[0]) en parallèle du retour au dépôt
     const float descenteVersNiveau1 = (HAUTEURS[niveau - 1] - HAUTEURS[0]) + GAP_CANNETTE_ETAGERE;
@@ -377,12 +398,21 @@ void allerACoord(const String& position){
         Serial.println("Virage a gauche");
 
 
+        // 1. Tourner de +60° à gauche (pointe en diagonale vers la ligne de l'allée)
         Mouvement2::tourne(60.0f, 30.0f);
+
+        // 2. Avancer doucement jusqu'à toucher la ligne de l'allée avec le capteur centre
+        Mouvement2::desactiverPID();
+        unsigned long debutRechercheBleu = millis();
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-        while(mesures.centre <= 250) {
+        while (mesures.centre < 250 && (millis() - debutRechercheBleu < 2500UL)) {
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
         }
+        Mouvement2::arretMouvement();
+
+        // 3. Finir les +30° restants (+60° + +30° = +90°) une fois sur la ligne de l'allée
+        Mouvement2::tourne(30.0f, 30.0f);
     }
 
 
@@ -499,14 +529,22 @@ void retour(const String& position){
 
 
         delay(50);
-        Mouvement2::tourne(-65.0f, 25.0f);
+        // 1. Tourner de -60° à droite (pointe en diagonale vers la ligne horizontale principale)
+        Mouvement2::tourne(-60.0f, 30.0f);
+
+        // 2. Avancer doucement jusqu'à toucher la ligne horizontale principale avec le capteur centre
+        Mouvement2::desactiverPID();
+        unsigned long debutRechercheRose = millis();
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-        unsigned long tempsrose = millis();
-        while(mesures.centre <= 350 || millis() - tempsrose < 350 ) {
+        while (mesures.centre < 250 && (millis() - debutRechercheRose < 2500UL)) {
             majMouvementPince();
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
         }
+        Mouvement2::arretMouvement();
+
+        // 3. Finir les -30° restants (-60° + -30° = -90°) une fois sur la ligne principale
+        Mouvement2::tourne(-30.0f, 30.0f);
     }
 
 

@@ -15,35 +15,46 @@ const int SEUIL_GAUCHE = 105;
 const int SEUIL_CENTRE = 146;
 const int SEUIL_DROITE = 77;
 
+// Calibration par capteur (blanc / noir mesurés -> normalisé dans [0.0 .. 1.0]).
+// Ajuste ces valeurs avec la sortie de CalibrationSuiveurLigne() si besoin.
+constexpr float BLANC_GAUCHE = 22.0f;
+constexpr float NOIR_GAUCHE  = 450.9f;
+constexpr float BLANC_CENTRE = 26.0f;
+constexpr float NOIR_CENTRE  = 549.0f;
+constexpr float BLANC_DROITE = 22.0f;
+constexpr float NOIR_DROITE  = 342.0f; // Estimé (A6 n'a lu que 43 au scan : vérifie le fil A6 ou repasse-le sur le noir !)
+constexpr float SEUIL_PIC_PERDU = 0.25f;           // Identique sur les 3 capteurs [0.0 .. 1.0]
+
 // ============================================================================
 // PARAMÈTRES À AJUSTER POUR PEAUFINER LE SUIVEUR DE LIGNE
 // ============================================================================
-constexpr float VITESSE_BASE_MS = 0.08f;           // m/s en ligne droite
-constexpr float REDUCTION_VITESSE_VIRAGE = 0.045f; // Ralentissement progressif en virage (erreur^2)
-constexpr float ZONE_MORTE_ERREUR = 0.06f;         // Ignore le micro-bruit autour du centre
+constexpr float VITESSE_BASE_MS = 0.12f;           // m/s en ligne droite
+constexpr float REDUCTION_VITESSE_VIRAGE = 0.06f;  // Ralentissement progressif en virage (erreur^2)
+constexpr float ZONE_MORTE_ERREUR = 0.045f;        // Petite zone calme au centre
 
-constexpr float KP_LIGNE = 13.0f;                  // deg/s : douceur en ligne droite
-constexpr float KP_VIRAGE = 34.0f;                 // deg/s : force de rappel au bord / en virage
+constexpr float KP_LIGNE = 20.0f;                  // deg/s : réaligne bien après virage à 0.12 m/s
+constexpr float KP_VIRAGE = 34.0f;                 // deg/s : rappel au bord / en virage
 constexpr float KI_LIGNE = 0.0f;                   // 0 : les encodeurs égalisent déjà les 2 roues
-constexpr float KD_LIGNE = 4.0f;                   // deg/s : amortit les zigzags
+constexpr float KD_LIGNE = 2.5f;                   // deg/s : amortit sans freiner le retour
 constexpr float INTEGRALE_MAX_DEG_S = 8.0f;
-constexpr float OMEGA_MAX_DEG_S = 46.0f;           // Plafond de vitesse de rotation (deg/s)
+constexpr float OMEGA_MAX_DEG_S = 48.0f;           // Plafond de vitesse de rotation (deg/s)
 
-constexpr float VITESSE_RECHERCHE_MS = 0.0f;       // Pivote sur place si la ligne est perdue (évite de s'éloigner)
-constexpr float OMEGA_RECHERCHE_DEG_S = 40.0f;     // Vitesse de rotation pour retrouver la ligne
-
-constexpr float RATIO_BLANC_CAPTEUR = 0.65f;       // <= 65 % du seuil considéré comme blanc (0.0)
-constexpr float RATIO_NOIR_CAPTEUR = 1.35f;        // >= 135 % du seuil considéré comme noir (1.0)
-constexpr float SEUIL_SOMME_LIGNE = 0.20f;         // En dessous, ligne considérée comme perdue
+constexpr float VITESSE_RECHERCHE_MS = 0.0f;       // Pivote sur place si la ligne est vraiment perdue
+constexpr float OMEGA_RECHERCHE_DEG_S = 35.0f;     // Rotation douce pour retrouver la ligne
+constexpr unsigned long DELAI_LIGNE_PERDUE_MS = 60UL;    // Maintient le dernier virage pendant 60 ms
+constexpr unsigned long DUREE_MAX_BALAYAGE_MS = 1600UL;  // Inverse le sens après ~55° (évite le 180° à l'envers!)
 
 constexpr unsigned long PERIODE_PID_MS = 10UL;     // 100 Hz
-constexpr unsigned long DELAI_REINIT_PID_MS = 250UL; // Réinitialise après une pause (virage, arrêt)
+constexpr unsigned long DELAI_REINIT_PID_MS = 350UL; // Tolère le bip buzzer sans reset
 constexpr float DT_MAX_S = 0.15f;
-constexpr float TAU_FILTRE_ERREUR = 0.03f;         // Lissage de l'erreur (plus grand = plus doux mais plus lent)
-constexpr float TAU_FILTRE_D = 0.06f;              // Filtre passe-bas sur la dérivée (s)
+constexpr float TAU_FILTRE_ERREUR = 0.025f;        // Lissage léger (s)
+constexpr float TAU_FILTRE_D = 0.05f;              // Filtre passe-bas sur la dérivée (s)
+constexpr float DERIVEE_MAX = 3.0f;                // Empêche tout coup brusque de la dérivée
 
 enum Direction { TOUT_DROIT, GAUCHE, DROITE };
 Direction dernierVirage = TOUT_DROIT;
+Direction sensRecherche = GAUCHE;
+bool rechercheInversee = false;
 
 // État interne du PID de suivi de ligne.
 float integrale = 0.0f;
@@ -53,7 +64,10 @@ float deriveeFiltree = 0.0f;
 float vitesseCibleMs = 0.0f;
 float omegaCibleDegS = 0.0f;
 unsigned long dernierTempsMs = 0UL;
+unsigned long debutLignePerdueMs = 0UL;
+unsigned long debutBalayageMs = 0UL;
 bool pidInitialise = false;
+bool etaitPerdue = false;
 
 float borne(float x, float minimum, float maximum) {
   return fmaxf(minimum, fminf(x, maximum));
@@ -67,11 +81,9 @@ float appliquerZoneMorte(float e, float zone) {
   return s * (a - zone) / (1.0f - zone);
 }
 
-// Convertit la lecture analogique d'un capteur en intensité [0.0 = blanc, 1.0 = noir].
-float normaliserCapteur(int valeur, int seuil) {
-  const float bas = RATIO_BLANC_CAPTEUR * seuil;
-  const float haut = RATIO_NOIR_CAPTEUR * seuil;
-  return borne((valeur - bas) / (haut - bas), 0.0f, 1.0f);
+// Normalise chaque capteur individuellement entre son blanc (0.0) et son noir (1.0).
+float normaliserCapteur(int valeur, float blanc, float noir) {
+  return borne((static_cast<float>(valeur) - blanc) / (noir - blanc), 0.0f, 1.0f);
 }
 
 struct AccumulateurCapteur {
@@ -164,6 +176,8 @@ void afficherStatistiquesCapteur(
 void reinitialiserSuiveurLigne() {
   Mouvement2::desactiverPID();
   dernierVirage = TOUT_DROIT;
+  sensRecherche = GAUCHE;
+  rechercheInversee = false;
   integrale = 0.0f;
   erreurFiltree = 0.0f;
   erreurPrecedente = 0.0f;
@@ -171,7 +185,10 @@ void reinitialiserSuiveurLigne() {
   vitesseCibleMs = 0.0f;
   omegaCibleDegS = 0.0f;
   dernierTempsMs = 0UL;
+  debutLignePerdueMs = 0UL;
+  debutBalayageMs = 0UL;
   pidInitialise = false;
+  etaitPerdue = false;
 }
 
 void initialiserSuiveurLigne() {
@@ -189,12 +206,12 @@ MesuresCapteursSuiveurLigne lireCapteursSuiveurLigne() {
 }
 
 void CalibrationSuiveurLigne() {
-  attendreEntreeSerie(F("Placez les capteurs sur le BLANC, puis appuyez sur Entree."));
-  Serial.println(F("Mesure du blanc pendant 5 secondes..."));
+  attendreEntreeSerie(F("Placez les 3 capteurs sur le BLANC, puis envoyez un caractere."));
+  Serial.println(F("Mesure du blanc pendant 5 secondes (ne bougez pas)..."));
   const StatistiquesCalibration blanc = mesurerStatistiquesCapteurs();
 
-  attendreEntreeSerie(F("Placez les capteurs sur le NOIR, puis appuyez sur Entree."));
-  Serial.println(F("Mesure du noir pendant 5 secondes..."));
+  attendreEntreeSerie(F("Faites passer lentement les 3 capteurs sur la LIGNE NOIRE, puis envoyez un caractere."));
+  Serial.println(F("Mesure du noir pendant 5 secondes (balayez gauche-droite sur la ligne)..."));
   const StatistiquesCalibration noir = mesurerStatistiquesCapteurs();
 
   Serial.println();
@@ -202,6 +219,18 @@ void CalibrationSuiveurLigne() {
   afficherStatistiquesCapteur(F("Gauche"), blanc.gauche, noir.gauche);
   afficherStatistiquesCapteur(F("Centre"), blanc.centre, noir.centre);
   afficherStatistiquesCapteur(F("Droite"), blanc.droite, noir.droite);
+
+  // Valeurs prêtes à copier-coller en haut de DetecteurSuiveurLigne.cpp
+  // (blanc = max sur blanc pour éviter le bruit, noir = 90 % du pic noir mesuré)
+  Serial.println();
+  Serial.println(F("--- Copier-coller dans DetecteurSuiveurLigne.cpp ---"));
+  Serial.print(F("constexpr float BLANC_GAUCHE = ")); Serial.print(static_cast<float>(blanc.gauche.maximum), 1); Serial.println(F("f;"));
+  Serial.print(F("constexpr float NOIR_GAUCHE  = ")); Serial.print(noir.gauche.maximum * 0.90f, 1); Serial.println(F("f;"));
+  Serial.print(F("constexpr float BLANC_CENTRE = ")); Serial.print(static_cast<float>(blanc.centre.maximum), 1); Serial.println(F("f;"));
+  Serial.print(F("constexpr float NOIR_CENTRE  = ")); Serial.print(noir.centre.maximum * 0.90f, 1); Serial.println(F("f;"));
+  Serial.print(F("constexpr float BLANC_DROITE = ")); Serial.print(static_cast<float>(blanc.droite.maximum), 1); Serial.println(F("f;"));
+  Serial.print(F("constexpr float NOIR_DROITE  = ")); Serial.print(noir.droite.maximum * 0.90f, 1); Serial.println(F("f;"));
+  Serial.println(F("----------------------------------------------------"));
 }
 
 int detecterPositionRobot() {
@@ -234,39 +263,61 @@ bool suivreLigne() {
   dernierTempsMs = maintenant;
 
   const MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-  const float g = normaliserCapteur(mesures.gauche, SEUIL_GAUCHE);
-  const float c = normaliserCapteur(mesures.centre, SEUIL_CENTRE);
-  const float d = normaliserCapteur(mesures.droite, SEUIL_DROITE);
-  const float somme = g + c + d;
+  const float g = normaliserCapteur(mesures.gauche, BLANC_GAUCHE, NOIR_GAUCHE);
+  const float c = normaliserCapteur(mesures.centre, BLANC_CENTRE, NOIR_CENTRE);
+  const float d = normaliserCapteur(mesures.droite, BLANC_DROITE, NOIR_DROITE);
+  const float pic = fmaxf(c, fmaxf(g, d));
 
-  const bool lignePerdue = (somme < SEUIL_SOMME_LIGNE) &&
-                           (mesures.gauche < SEUIL_GAUCHE) &&
-                           (mesures.centre < SEUIL_CENTRE) &&
-                           (mesures.droite < SEUIL_DROITE);
+  const bool lignePerdue = (pic < SEUIL_PIC_PERDU);
 
   if (lignePerdue) {
+    if (debutLignePerdueMs == 0UL) {
+      debutLignePerdueMs = maintenant;
+      debutBalayageMs = 0UL;
+      rechercheInversee = false;
+      sensRecherche = (dernierVirage == DROITE) ? DROITE : GAUCHE;
+    }
+    // Pendant les 60 ms d'anti-rebond, ralentir en gardant le dernier omegaCibleDegS
+    // au lieu de filer tout droit hors de la ligne.
+    if (maintenant - debutLignePerdueMs < DELAI_LIGNE_PERDUE_MS) {
+      vitesseCibleMs = 0.5f * VITESSE_BASE_MS;
+      return Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
+    }
+
+    etaitPerdue = true;
+
+    if (debutBalayageMs == 0UL) {
+      debutBalayageMs = maintenant;
+    } else if (!rechercheInversee && (maintenant - debutBalayageMs > DUREE_MAX_BALAYAGE_MS)) {
+      // Si la ligne n'est pas retrouvée après ~55°, inverser le sens au lieu de faire un 180° !
+      sensRecherche = (sensRecherche == GAUCHE) ? DROITE : GAUCHE;
+      rechercheInversee = true;
+      debutBalayageMs = maintenant;
+    }
+
     integrale *= 0.9f;
     deriveeFiltree = 0.0f;
 
-    Direction recherche = dernierVirage;
-    if (recherche == TOUT_DROIT) recherche = GAUCHE;
-
-    erreurFiltree = (recherche == DROITE) ? 1.0f : -1.0f;
-    erreurPrecedente = erreurFiltree;
-
     vitesseCibleMs = VITESSE_RECHERCHE_MS;
     // Convention Mouvement2 : omega > 0 tourne à gauche (antihoraire), omega < 0 à droite.
-    omegaCibleDegS = (recherche == GAUCHE) ? OMEGA_RECHERCHE_DEG_S : -OMEGA_RECHERCHE_DEG_S;
+    omegaCibleDegS = (sensRecherche == GAUCHE) ? OMEGA_RECHERCHE_DEG_S : -OMEGA_RECHERCHE_DEG_S;
     return Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
   }
+  debutLignePerdueMs = 0UL;
+  debutBalayageMs = 0UL;
+  rechercheInversee = false;
 
   // Erreur continue dans [-1.0 (ligne à gauche) .. +1.0 (ligne à droite)].
-  // Aux intersections (g ≈ d), l'erreur reste proche de 0 et le robot file droit.
+  // Aux intersections en T (g ≈ c ≈ d ≈ 1.0), l'erreur reste proche de 0.
+  const float somme = g + c + d;
   const float erreurBrute = (somme > 0.001f) ? (d - g) / somme : 0.0f;
 
-  if (nouveauDepart) {
+  if (nouveauDepart || etaitPerdue) {
+    // Reprise sans pic de dérivée au démarrage ou en retrouvant la ligne.
     erreurFiltree = erreurBrute;
     erreurPrecedente = erreurBrute;
+    deriveeFiltree = 0.0f;
+    etaitPerdue = false;
   } else {
     const float alphaE = dt / (TAU_FILTRE_ERREUR + dt);
     erreurFiltree += alphaE * (erreurBrute - erreurFiltree);
@@ -280,10 +331,11 @@ bool suivreLigne() {
     dernierVirage = GAUCHE;
   }
 
-  // La dérivée agit sur erreurFiltree (même près du centre) pour redresser le robot.
+  // La dérivée agit sur erreurFiltree (bornée pour éviter tout coup brusque).
   const float deriveeBrute = (erreurFiltree - erreurPrecedente) / dt;
   const float alphaD = dt / (TAU_FILTRE_D + dt);
-  deriveeFiltree += alphaD * (deriveeBrute - deriveeFiltree);
+  deriveeFiltree = borne(deriveeFiltree + alphaD * (deriveeBrute - deriveeFiltree),
+                         -DERIVEE_MAX, DERIVEE_MAX);
   erreurPrecedente = erreurFiltree;
 
   // P progressif (doux en ligne droite, fort en virage) + zone morte au centre.
