@@ -25,6 +25,8 @@
 float MurMinDist = 99999;
 float PositionMin = 0;
 float AngleParcouru = 0;
+bool okBluetooth = true;
+bool okBouton = true;
 
 float distance_mur_ligne = 15.0f;
 
@@ -260,28 +262,16 @@ void prendreObjet(const String& position){
 
 
 void arretObstacle(){
-    bool okBluetooth = false;
-    bool okBouton = false;
-
-
     envoyerTexteBluetooth("Obstacle !");
     Serial.println("Obstacle !");
     set_DELrgb_color(255, 0, 0);    // rouge
-
-
     Mouvement2::arreturgence(7);
-
-
-    /*
-    // Attendre signaux départ
+    bool okBouton = false ;
+    bool okBluetooth = false ;
+    
     while(mesureSonar() || !okBouton || !okBluetooth){
-        // okBluetooth = QQCHOSE; *
-        // okBouton = QQCHOSEDAUTRE; *
-    }*/
-
-
-    delay(5000);
-
+        arret();
+    };
 
     envoyerTexteBluetooth("Reprise de l'activite");
     Serial.println("Reprise de l'activite");
@@ -316,7 +306,7 @@ void allerACoord(const String& position){
     // Ne pas virer au même endroit en fonction de la rangée
     if(rangee == 1) {
         while(nbLectures < 1){
-            if (mesureSonar()) arretObstacle();
+            if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
             suivreLigne();
@@ -342,7 +332,7 @@ void allerACoord(const String& position){
 
 
         while(nbLectures < 2){
-            if (mesureSonar()) arretObstacle();
+            if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
             suivreLigne();
@@ -405,7 +395,7 @@ void allerACoord(const String& position){
 
 
     while(nbLectures < baie){
-        if (mesureSonar()) arretObstacle();
+        if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
         suivreLigne();
@@ -480,7 +470,7 @@ void retour(const String& position){
     // Se rendre jusqu'à jonction (la pince continue de descendre en parallèle)
     while (nbLectures < 1){
         majMouvementPince();
-        if(mesureSonar()) arretObstacle();
+        if(mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
         suivreLigne();
         if (mesurerCouleur() == ROUGE) {
             nbLectures++;
@@ -541,7 +531,7 @@ void retour(const String& position){
 
     while(nbLectures < 1){
         majMouvementPince();
-        if (mesureSonar()) arretObstacle();
+        if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
         suivreLigne();
         if(mesurerCouleur() == BLEU) nbLectures++;
     }
