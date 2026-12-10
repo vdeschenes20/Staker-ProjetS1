@@ -41,8 +41,19 @@ bool lireDistanceSonar(float& distance) {
            distance <= DISTANCE_MAX_SONAR_CM;
 }
 
-float mediane3(float a, float b, float c) {
-    return fmaxf(fminf(a, b), fminf(fmaxf(a, b), c));
+float mediane5(const float valeurs[5]) {
+    float triees[5];
+    for (uint8_t i = 0; i < 5; ++i) triees[i] = valeurs[i];
+    for (uint8_t i = 0; i < 4; ++i) {
+        for (uint8_t j = i + 1; j < 5; ++j) {
+            if (triees[j] < triees[i]) {
+                const float temporaire = triees[i];
+                triees[i] = triees[j];
+                triees[j] = temporaire;
+            }
+        }
+    }
+    return triees[2];
 }
 
 void arreterSurErreur(const char* message) {
@@ -136,8 +147,8 @@ bool ScannerMur() {
     float angleActuel = angleDepart;
     float angleMin = 0.0f;
     float distanceMin = INFINITY;
-    float distances[3] = {0.0f, 0.0f, 0.0f};
-    float angles[3] = {0.0f, 0.0f, 0.0f};
+    float distances[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    float angles[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     uint8_t nombreMesures = 0;
     uint8_t prochaineMesure = 0;
     const unsigned long debut = millis();
@@ -159,14 +170,16 @@ bool ScannerMur() {
         } else {
             distances[prochaineMesure] = distance;
             angles[prochaineMesure] = angleActuel;
-            prochaineMesure = (prochaineMesure + 1) % 3;
-            if (nombreMesures < 3) ++nombreMesures;
+            prochaineMesure = (prochaineMesure + 1) % 5;
+            if (nombreMesures < 5) ++nombreMesures;
 
-            if (nombreMesures == 3) {
-                const float distanceMediane = mediane3(
-                    distances[0], distances[1], distances[2]);
-                const float angleMoyen =
-                    (angles[0] + angles[1] + angles[2]) / 3.0f;
+            if (nombreMesures == 5) {
+                const float distanceMediane = mediane5(distances);
+                float angleMoyen = 0.0f;
+                for (uint8_t i = 0; i < 5; ++i) {
+                    angleMoyen += angles[i];
+                }
+                angleMoyen /= 5.0f;
                 if (distanceMediane < distanceMin) {
                     distanceMin = distanceMediane;
                     angleMin = angleMoyen;
