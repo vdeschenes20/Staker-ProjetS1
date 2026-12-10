@@ -3,6 +3,7 @@
 #include "DelRGB.h"
 #include "SRF04Sonar.h"
 #include "Bouton.h"
+#include "LED_Flash.h"
 
 SRF04Sonar sonar;
 const uint8_t ECHO_PIN = 42;
@@ -14,6 +15,7 @@ void setup() {
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
   boutonInit();
+  DELsetup();
 }
 
 /*void loop() {
@@ -32,12 +34,6 @@ void setup() {
   */
 
 void loop() {
-  if (toggleBouton()) {
-    Serial.print("Bouton ON");
-    delay(100);
-  }
-  if (not toggleBouton()) {
-    Serial.print("Bouton OFF");
-    delay(100);
-  }
+  DELupdate();
+  Serial.println("LED");
 }
