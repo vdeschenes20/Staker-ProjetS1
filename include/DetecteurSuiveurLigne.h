@@ -11,6 +11,7 @@ MesuresCapteursSuiveurLigne lireCapteursSuiveurLigne();
 void CalibrationSuiveurLigne();
 int detecterPositionRobot();
 void reinitialiserSuiveurLigne();
+void definirVitesseSuiveurLigne(float vitesseMs);
 bool ligneCentree();
 bool estAligneeLigne();
 bool suivreLigne();

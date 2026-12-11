@@ -115,10 +115,16 @@ bool allerPlacer(const String& numero, const String& type, const String& positio
     Mouvement2::tourne(180.0f, 50.0f);
     reinitialiserCouleur();
     reinitialiserSuiveurLigne();
+
+    // Lancer la montée de la pince en parallèle du trajet aller (avec le gap au-dessus de l'étagère)
+    const int niveau = getNiveau(position);
+    demarrerMouvement(true, HAUTEURS[niveau - 1] + GAP_CANNETTE_ETAGERE);
+
     allerACoord(position);
     laisserObjet(position);
     retour(position);
     finirMouvementPince();
+    pince.write(angleOuvert);
     return true;
 }
 
@@ -130,6 +136,13 @@ bool allerChercher(const String& numero, const String& type, const String& posit
     Mouvement2::avanceDistance(-20, 0.1f);
     Mouvement2::tourne(180.0f, 50.0f);
     reinitialiserSuiveurLigne();
+
+    // Lancer la montée de la pince en parallèle du trajet aller (pour le niveau 2)
+    const int niveau = getNiveau(position);
+    if (niveau > 1) {
+        demarrerMouvement(true, HAUTEURS[niveau - 1]);
+    }
+
     allerACoord(position);
     prendreObjet(position);
     retour(position);
@@ -160,8 +173,8 @@ void laisserObjet(const String& position){
     Serial.println("Alignement correct, monter la pince");
 
 
-    // Lever la pince (pour niveau 1 ET niveau 2, toujours avec le gap au-dessus de l'étagère)
-    faireMouvement(true, HAUTEURS[niveau - 1] + GAP_CANNETTE_ETAGERE);
+    // Finir la montée de la pince si elle n'est pas déjà terminée pendant le trajet aller
+    finirMouvementPince();
 
     envoyerTexteBluetooth("Hauteur de la pince correcte, s'avancer");
     Serial.println("Hauteur de la pince correcte, s'avancer");
@@ -224,11 +237,8 @@ void prendreObjet(const String& position){
     Serial.println("Alignement correct, monter la pince");
 
 
-    // Lever la pince
-    if(niveau > 1)
-    {
-        faireMouvement(true, HAUTEURS[niveau-1]);
-    }
+    // Finir la montée de la pince si elle n'est pas déjà terminée pendant le trajet aller
+    finirMouvementPince();
 
 
 
@@ -324,12 +334,14 @@ void allerACoord(const String& position){
 
     unsigned long temps_derniere_detection = 0UL;
     reinitialiserCouleur();
+    definirVitesseSuiveurLigne(0.20f); // Plus rapide hors des rangées
 
     // Se rendre jusqu'à jonction
     // Ne pas virer au même endroit en fonction de la rangée
     if(rangee == 1) {
         while(nbLectures < 1){
             DELupdate();
+            majMouvementPince();
             if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
@@ -357,6 +369,7 @@ void allerACoord(const String& position){
 
         while(nbLectures < 2){
             DELupdate();
+            majMouvementPince();
             if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
@@ -401,29 +414,43 @@ void allerACoord(const String& position){
         // 1. Tourner de +60° à gauche (pointe en diagonale vers la ligne de l'allée)
         Mouvement2::tourne(60.0f, 30.0f);
 
-        // 2. Avancer au moins 350 ms pour quitter la ligne horizontale, puis jusqu'à toucher l'allée
+        // 2. Avancer au moins 650 ms (rampe d'accélération + espace blanc), puis jusqu'à toucher l'allée
         Mouvement2::desactiverPID();
         unsigned long debutRechercheBleu = millis();
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-        while ((millis() - debutRechercheBleu < 350UL || mesures.centre < 250) &&
-               (millis() - debutRechercheBleu < 2500UL)) {
+        while ((millis() - debutRechercheBleu < 650UL || mesures.centre < 250) &&
+               (millis() - debutRechercheBleu < 3000UL)) {
             DELupdate();
+            majMouvementPince();
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
         }
         Mouvement2::arretMouvement();
 
         // 3. Finir les +30° restants (+60° + +30° = +90°) une fois sur la ligne de l'allée
-        Mouvement2::tourne(30.0f, 30.0f);
+        // Mouvement2::tourne(30.0f, 30.0f);
+
+        // 4. Si le capteur centre n'est pas encore franchement sur la ligne, avancer un peu jusqu'à la capter
+        Mouvement2::desactiverPID();
+        unsigned long debutRattrapage = millis();
+        mesures = lireCapteursSuiveurLigne();
+        while (mesures.centre < 250 && (millis() - debutRattrapage < 1000UL)) {
+            DELupdate();
+            majMouvementPince();
+            Mouvement2::avance(0.06f);
+            mesures = lireCapteursSuiveurLigne();
+        }
+        Mouvement2::arretMouvement();
     }
 
 
     set_DELrgb_color(0,255,0); // vert
    
-    // Se rendre à la baie
+    // Se rendre à la baie (dans la rangée : vitesse précise 0.12 m/s)
     nbLectures = 0;
     Mouvement2::desactiverPID();
     reinitialiserSuiveurLigne();
+    definirVitesseSuiveurLigne(0.12f);
     reinitialiserCouleur();
 
 
@@ -432,6 +459,7 @@ void allerACoord(const String& position){
 
     while(nbLectures < baie){
         DELupdate();
+        majMouvementPince();
         if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
@@ -458,6 +486,8 @@ void allerACoord(const String& position){
     // au suiveur de ligne pour se redresser avant le pivot à 90°
     unsigned long debutAlignement = millis();
     while (!estAligneeLigne() && (millis() - debutAlignement < 350UL)) {
+        DELupdate();
+        majMouvementPince();
         suivreLigne();
     }
 
@@ -503,6 +533,7 @@ void retour(const String& position){
 
     Mouvement2::desactiverPID();
     reinitialiserSuiveurLigne();
+    definirVitesseSuiveurLigne(0.12f); // Dans la rangée : vitesse précise 0.12 m/s
     reinitialiserCouleur();
 
 
@@ -542,11 +573,12 @@ void retour(const String& position){
         // 1. Tourner de -60° à droite (pointe en diagonale vers la ligne horizontale principale)
         Mouvement2::tourne(-60.0f, 30.0f);
 
-        // 2. Avancer doucement jusqu'à toucher la ligne horizontale principale avec le capteur centre
+        // 2. Avancer au moins 650 ms (rampe d'accélération + espace blanc), puis jusqu'à toucher la ligne principale
         Mouvement2::desactiverPID();
         unsigned long debutRechercheRose = millis();
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-        while (mesures.centre < 250 && (millis() - debutRechercheRose < 2500UL)) {
+        while ((millis() - debutRechercheRose < 650UL || mesures.centre < 250) &&
+               (millis() - debutRechercheRose < 3000UL)) {
             DELupdate();
             majMouvementPince();
             Mouvement2::avance(0.06f);
@@ -555,7 +587,19 @@ void retour(const String& position){
         Mouvement2::arretMouvement();
 
         // 3. Finir les -30° restants (-60° + -30° = -90°) une fois sur la ligne principale
-        Mouvement2::tourne(-30.0f, 30.0f);
+        // Mouvement2::tourne(-30.0f, 30.0f);
+
+        // 4. Si le capteur centre n'est pas encore franchement sur la ligne, avancer un peu jusqu'à la capter
+        Mouvement2::desactiverPID();
+        unsigned long debutRattrapageRose = millis();
+        mesures = lireCapteursSuiveurLigne();
+        while (mesures.centre < 250 && (millis() - debutRattrapageRose < 1000UL)) {
+            DELupdate();
+            majMouvementPince();
+            Mouvement2::avance(0.06f);
+            mesures = lireCapteursSuiveurLigne();
+        }
+        Mouvement2::arretMouvement();
     }
 
 
@@ -576,10 +620,11 @@ void retour(const String& position){
     }*/
 
 
-    // Se rendre au dépôt
+    // Se rendre au dépôt (hors des rangées : vitesse rapide 0.20 m/s)
     nbLectures = 0;
     Mouvement2::desactiverPID();
     reinitialiserSuiveurLigne();
+    definirVitesseSuiveurLigne(0.20f);
 
 
     while(nbLectures < 1){
@@ -592,7 +637,6 @@ void retour(const String& position){
 
 
     Mouvement2::arretMouvement();
-    pince.write(angleOuvert);
 
     envoyerTexteBluetooth("Arrive a destination");
     Serial.println("Arrive a destination");

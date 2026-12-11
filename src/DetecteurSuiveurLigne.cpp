@@ -39,6 +39,17 @@ constexpr float KD_LIGNE = 2.5f;                   // deg/s : amortit sans frein
 constexpr float INTEGRALE_MAX_DEG_S = 8.0f;
 constexpr float OMEGA_MAX_DEG_S = 48.0f;           // Plafond de vitesse de rotation (deg/s)
 
+// Gains dédiés à la vitesse rapide (> 0.14 m/s, ex: 0.20 m/s hors rangées)
+// pour amortir le zigzag sans toucher au comportement à 0.12 m/s dans les rayons.
+constexpr float SEUIL_MODE_RAPIDE_MS = 0.14f;
+constexpr float ZONE_MORTE_RAPIDE = 0.03f;         // Plus petite : corrige avant de partir en diagonale
+constexpr float KP_LIGNE_RAPIDE = 14.0f;           // Rappel doux en ligne droite à 0.20 m/s
+constexpr float KP_VIRAGE_RAPIDE = 18.0f;          // Moins agressif pour éviter le rebond d'un côté à l'autre
+constexpr float KD_LIGNE_RAPIDE = 3.5f;            // Amortissement réactif (sans retard de filtre)
+constexpr float REDUCTION_VITESSE_VIRAGE_RAPIDE = 0.08f;
+constexpr float TAU_FILTRE_ERREUR_RAPIDE = 0.015f; // Moins de retard à 0.20 m/s
+constexpr float TAU_FILTRE_D_RAPIDE = 0.025f;      // Dérivée plus réactive (évite de pousser trop tard)
+
 constexpr float VITESSE_RECHERCHE_MS = 0.0f;       // Pivote sur place si la ligne est vraiment perdue
 constexpr float OMEGA_RECHERCHE_DEG_S = 35.0f;     // Rotation douce pour retrouver la ligne
 constexpr unsigned long DELAI_LIGNE_PERDUE_MS = 60UL;    // Maintient le dernier virage pendant 60 ms
@@ -62,6 +73,7 @@ float erreurFiltree = 0.0f;
 float erreurPrecedente = 0.0f;
 float deriveeFiltree = 0.0f;
 float vitesseCibleMs = 0.0f;
+float vitesseBaseActuelleMs = VITESSE_BASE_MS;
 float omegaCibleDegS = 0.0f;
 unsigned long dernierTempsMs = 0UL;
 unsigned long debutLignePerdueMs = 0UL;
@@ -191,6 +203,10 @@ void reinitialiserSuiveurLigne() {
   etaitPerdue = false;
 }
 
+void definirVitesseSuiveurLigne(float vitesseMs) {
+  vitesseBaseActuelleMs = borne(vitesseMs, 0.04f, 0.22f);
+}
+
 void initialiserSuiveurLigne() {
   pinMode(CAPTEUR_GAUCHE, INPUT);
   pinMode(CAPTEUR_CENTRE, INPUT);
@@ -288,7 +304,7 @@ bool suivreLigne() {
     // Pendant les 60 ms d'anti-rebond, ralentir en gardant le dernier omegaCibleDegS
     // au lieu de filer tout droit hors de la ligne.
     if (maintenant - debutLignePerdueMs < DELAI_LIGNE_PERDUE_MS) {
-      vitesseCibleMs = 0.5f * VITESSE_BASE_MS;
+      vitesseCibleMs = 0.5f * vitesseBaseActuelleMs;
       return Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);
     }
 
@@ -320,6 +336,10 @@ bool suivreLigne() {
   const float somme = g + c + d;
   const float erreurBrute = (somme > 0.001f) ? (d - g) / somme : 0.0f;
 
+  const bool modeRapide = (vitesseBaseActuelleMs > SEUIL_MODE_RAPIDE_MS);
+  const float tauErreur = modeRapide ? TAU_FILTRE_ERREUR_RAPIDE : TAU_FILTRE_ERREUR;
+  const float tauD = modeRapide ? TAU_FILTRE_D_RAPIDE : TAU_FILTRE_D;
+
   if (nouveauDepart || etaitPerdue) {
     // Reprise sans pic de dérivée au démarrage ou en retrouvant la ligne.
     erreurFiltree = erreurBrute;
@@ -327,7 +347,7 @@ bool suivreLigne() {
     deriveeFiltree = 0.0f;
     etaitPerdue = false;
   } else {
-    const float alphaE = dt / (TAU_FILTRE_ERREUR + dt);
+    const float alphaE = dt / (tauErreur + dt);
     erreurFiltree += alphaE * (erreurBrute - erreurFiltree);
   }
 
@@ -341,24 +361,31 @@ bool suivreLigne() {
 
   // La dérivée agit sur erreurFiltree (bornée pour éviter tout coup brusque).
   const float deriveeBrute = (erreurFiltree - erreurPrecedente) / dt;
-  const float alphaD = dt / (TAU_FILTRE_D + dt);
+  const float alphaD = dt / (tauD + dt);
   deriveeFiltree = borne(deriveeFiltree + alphaD * (deriveeBrute - deriveeFiltree),
                          -DERIVEE_MAX, DERIVEE_MAX);
   erreurPrecedente = erreurFiltree;
 
+  // Gains adaptés à la vitesse : plus réactif et amorti à 0.20 m/s, inchangé à 0.12 m/s.
+  const float zoneMorte = modeRapide ? ZONE_MORTE_RAPIDE : ZONE_MORTE_ERREUR;
+  const float kpLigne = modeRapide ? KP_LIGNE_RAPIDE : KP_LIGNE;
+  const float kpVirage = modeRapide ? KP_VIRAGE_RAPIDE : KP_VIRAGE;
+  const float kdLigne = modeRapide ? KD_LIGNE_RAPIDE : KD_LIGNE;
+  const float reductionVirage = modeRapide ? REDUCTION_VITESSE_VIRAGE_RAPIDE : REDUCTION_VITESSE_VIRAGE;
+
   // P progressif (doux en ligne droite, fort en virage) + zone morte au centre.
-  const float erreurUtile = appliquerZoneMorte(erreurFiltree, ZONE_MORTE_ERREUR);
-  const float termeP = KP_LIGNE * erreurUtile + KP_VIRAGE * erreurUtile * fabsf(erreurUtile);
+  const float erreurUtile = appliquerZoneMorte(erreurFiltree, zoneMorte);
+  const float termeP = kpLigne * erreurUtile + kpVirage * erreurUtile * fabsf(erreurUtile);
 
   integrale = borne(integrale + KI_LIGNE * erreurUtile * dt, -INTEGRALE_MAX_DEG_S, INTEGRALE_MAX_DEG_S);
 
   // correction > 0 = tourner à droite => omega Mouvement2 = -correction.
   const float correctionDegS = borne(
-      termeP + integrale + KD_LIGNE * deriveeFiltree,
+      termeP + integrale + kdLigne * deriveeFiltree,
       -OMEGA_MAX_DEG_S,
       OMEGA_MAX_DEG_S);
 
-  vitesseCibleMs = VITESSE_BASE_MS - REDUCTION_VITESSE_VIRAGE * (erreurUtile * erreurUtile);
+  vitesseCibleMs = vitesseBaseActuelleMs - reductionVirage * (erreurUtile * erreurUtile);
   omegaCibleDegS = -correctionDegS;
 
   return Mouvement2::piloter(vitesseCibleMs, omegaCibleDegS);

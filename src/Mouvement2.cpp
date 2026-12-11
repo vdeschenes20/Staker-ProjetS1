@@ -31,8 +31,8 @@ constexpr int SIGNE_MOTEUR_G = 1;            // +1 ou -1, selon montage
 constexpr int SIGNE_MOTEUR_D = 1;
 
 // Limites cinématiques.
-constexpr float VITESSE_LINEAIRE_MAX = 0.15f; // m/s
-constexpr float VITESSE_ROUE_MAX = 0.16f;     // m/s
+constexpr float VITESSE_LINEAIRE_MAX = 0.22f; // m/s (permet 0.20 m/s hors rangées)
+constexpr float VITESSE_ROUE_MAX = 0.26f;     // m/s (marge pour corriger à 0.20 m/s)
 constexpr float ACCEL_LINEAIRE = 0.15f;       // m/s²
 constexpr float DECEL_LINEAIRE = 0.20f;       // m/s², hors arrêt sur distance
 constexpr float VITESSE_ANGULAIRE_MAX = 90.0f;// degrés/s
@@ -45,7 +45,7 @@ struct Gains { float kp, ki, kd, kv, pwmFriction; };
 constexpr Gains GAINS_G = {1.5f, 5.0f, 0.0f, 1.5f, 0.08f};
 constexpr Gains GAINS_D = {1.5f, 5.0f, 0.0f, 1.5f, 0.08f};
 // kv : PWM par m/s. pwmFriction : compensation approximative du frottement.
-constexpr float PWM_MAX = 0.45f;             // plafond de sécurité initial
+constexpr float PWM_MAX = 0.55f;             // plafond de sécurité (marge pour 0.20 m/s)
 constexpr float INTEGRALE_PWM_MAX = 0.22f;   // contribution maximale de I
 constexpr float VITESSE_FRICTION_RAMPE = 0.015f; // m/s, lisse la compensation
 constexpr float TAU_FILTRE_VITESSE = 0.035f;  // s
@@ -397,7 +397,9 @@ bool piloter(float vitesse, float omega_deg_s) {
     vReference = approche(vReference, vitesse, accelLin * dt);
 
     constexpr float ACCEL_OMEGA_PILOTAGE = 220.0f * RAD_PAR_DEG;
-    omegaReference = approche(omegaReference, omegaCible, ACCEL_OMEGA_PILOTAGE * dt);
+    constexpr float ACCEL_OMEGA_PILOTAGE_RAPIDE = 450.0f * RAD_PAR_DEG;
+    const float accelOmega = (fabsf(vReference) > 0.14f) ? ACCEL_OMEGA_PILOTAGE_RAPIDE : ACCEL_OMEGA_PILOTAGE;
+    omegaReference = approche(omegaReference, omegaCible, accelOmega * dt);
 
     const float demiEcart = ECART_ROUES * 0.5f;
     return asservir(vReference - omegaReference * demiEcart,
