@@ -245,6 +245,14 @@ bool ligneCentree() {
   return (detecterPositionRobot() & 2) != 0;
 }
 
+bool estAligneeLigne() {
+  const MesuresCapteursSuiveurLigne m = lireCapteursSuiveurLigne();
+  const float g = normaliserCapteur(m.gauche, BLANC_GAUCHE, NOIR_GAUCHE);
+  const float c = normaliserCapteur(m.centre, BLANC_CENTRE, NOIR_CENTRE);
+  const float d = normaliserCapteur(m.droite, BLANC_DROITE, NOIR_DROITE);
+  return (c >= 0.50f) && (fabsf(d - g) <= 0.25f);
+}
+
 bool suivreLigne() {
   const unsigned long maintenant = millis();
   if (pidInitialise && (maintenant - dernierTempsMs < PERIODE_PID_MS)) {

@@ -29,6 +29,7 @@ bool okBluetooth = true;
 bool okBouton = true;
 
 float distance_mur_ligne = 15.0f;
+unsigned long delaiDetection = 6000UL;
 
 // Recule de distanceCm aux encodeurs avec bip + clignotant jaune style chariot élévateur
 // (1250 Hz, rythme 450 ms ON / 450 ms OFF).
@@ -36,6 +37,8 @@ static void reculerAvecAlarme(float distanceCm, float vitesse) {
     if (distanceCm <= 0.5f) return;
     const float cibleM = distanceCm / 100.0f;
     Mouvement2::desactiverPID();
+    // Premier appel pour réinitialiser local.x à 0 avant de tester la condition du while
+    Mouvement2::avance(-vitesse);
 
     unsigned long dernierBipMs = 0UL;
     bool premierBip = true;
@@ -204,9 +207,8 @@ void laisserObjet(const String& position){
     envoyerTexteBluetooth("Fermeture de la pince");
     Serial.println("Fermeture de la pince");
 
-    // Lancer la descente de la pince en parallèle du retour au dépôt
-    faireMouvement(false, HAUTEURS[niveau - 1]);
-    faireMouvement(false, HAUTEURS[niveau - 1]);
+    // Lancer la descente de la pince en parallèle du retour au dépôt (une seule fois !)
+    demarrerMouvement(false, HAUTEURS[niveau - 1]);
 }
 
 
@@ -220,10 +222,6 @@ void prendreObjet(const String& position){
 
 
     // Lever la pince
-    if(niveau > 1)
-    {
-        faireMouvement(true, HAUTEURS[niveau-1]);
-    }
     if(niveau > 1)
     {
         faireMouvement(true, HAUTEURS[niveau-1]);
@@ -397,11 +395,12 @@ void allerACoord(const String& position){
         // 1. Tourner de +60° à gauche (pointe en diagonale vers la ligne de l'allée)
         Mouvement2::tourne(60.0f, 30.0f);
 
-        // 2. Avancer doucement jusqu'à toucher la ligne de l'allée avec le capteur centre
+        // 2. Avancer au moins 350 ms pour quitter la ligne horizontale, puis jusqu'à toucher l'allée
         Mouvement2::desactiverPID();
         unsigned long debutRechercheBleu = millis();
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
-        while (mesures.centre < 250 && (millis() - debutRechercheBleu < 2500UL)) {
+        while ((millis() - debutRechercheBleu < 350UL || mesures.centre < 250) &&
+               (millis() - debutRechercheBleu < 2500UL)) {
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
         }
@@ -447,9 +446,15 @@ void allerACoord(const String& position){
 
     set_DELrgb_color(255,255,0); // jaune
 
+    // Si le robot était en pleine correction sur la marque bleue, laisser jusqu'à 350 ms
+    // au suiveur de ligne pour se redresser avant le pivot à 90°
+    unsigned long debutAlignement = millis();
+    while (!estAligneeLigne() && (millis() - debutAlignement < 350UL)) {
+        suivreLigne();
+    }
 
     // Arrêt du suiveur de ligne
-    Mouvement2::arreturgence(3.0f);
+    Mouvement2::arreturgence(2.0f);
     envoyerTexteBluetooth("Arret du suiveur de ligne : Arrive a destination");
     Serial.println("Arret du suiveur de ligne : Arrive a destination");
 

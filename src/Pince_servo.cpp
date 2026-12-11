@@ -86,6 +86,13 @@ bool majMouvementPince() {
   if (!mouvementPinceActif) {
     return false;
   }
+  // Sécurité : si la pince descend (pas positifs) et touche la limit switch, arrêt immédiat
+  if (moteur.distanceToGo() > 0 && digitalRead(LIMIT_PIN) == LOW) {
+    moteur.setCurrentPosition(0);
+    disableMoteur();
+    mouvementPinceActif = false;
+    return false;
+  }
   if (moteur.distanceToGo() != 0) {
     moteur.run();
     return true;

@@ -26,7 +26,7 @@ const float DISTANCE_CRITIQUE_MUR_SONAR = 6.95f;
 //const float DISTANCE_MUR_LIGNE = 10.0f;
 const float HAUTEURS[2] = {0.0f, 0.168f};
 const float GAP_CANNETTE_ETAGERE = 0.020f;
-static unsigned long delaiDetection = 6000UL;
+extern unsigned long delaiDetection;
 const float AngleScan = 30; 
 extern float MurMinDist;
 extern float PositionMin;

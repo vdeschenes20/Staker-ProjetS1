@@ -40,9 +40,8 @@ void setup() {
   //CalibrationSuiveurLigne();
   //ScannerMur();
   //pince.write(angleOuvert);
-  allerChercher("bla", "bla","4.1.1","bla");
-  allerPlacer("bla", "bla","3.2.1","bla");
-  allerChercher("bla", "bla","1.2.2","bla");
+  // allerPlacer("bla", "bla","2.3.2","bla");
+  // allerChercher("bla", "bla","1.1.2","bla");
 } 
 
 // Reçoit une commande, la valide et renvoie le résultat à la manette.
@@ -62,5 +61,5 @@ void loop() {
   
   
 
-  //lireBluetooth();
+  lireBluetooth();
 }
