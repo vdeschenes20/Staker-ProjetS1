@@ -12,6 +12,7 @@
 #include "ActionsRobot.h"
 #include "DataBase.h"
 #include "DelRGB.h"
+#include "LED_Flash.h"
 #include "DetecteurSuiveurLigne.h"
 #include "SDdriver.h"
 #include "Sonar.h"
@@ -45,6 +46,7 @@ static void reculerAvecAlarme(float distanceCm, float vitesse) {
     const unsigned long debut = millis();
 
     while (fabsf(Mouvement2::mesures().x) < cibleM && (millis() - debut < 10000UL)) {
+        DELupdate();
         Mouvement2::avance(-vitesse);
         const unsigned long maintenant = millis();
         if (premierBip || (maintenant - dernierBipMs >= 900UL)) {
@@ -168,6 +170,7 @@ void laisserObjet(const String& position){
     float distSonar = 999.0f;
     unsigned long dernierPingMs = 0UL;
     while (distSonar > DISTANCE_CRITIQUE_MUR_SONAR) {
+        DELupdate();
         Mouvement2::avance(0.02f);
         if (millis() - dernierPingMs >= 35UL) {
             dernierPingMs = millis();
@@ -240,6 +243,7 @@ void prendreObjet(const String& position){
     float distSonar = 999.0f;
     unsigned long dernierPingMs = 0UL;
     while (distSonar > DISTANCE_CRITIQUE_MUR_SONAR) {
+        DELupdate();
         Mouvement2::avance(0.02f);
         if (millis() - dernierPingMs >= 35UL) {
             dernierPingMs = millis();
@@ -325,6 +329,7 @@ void allerACoord(const String& position){
     // Ne pas virer au même endroit en fonction de la rangée
     if(rangee == 1) {
         while(nbLectures < 1){
+            DELupdate();
             if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
@@ -351,6 +356,7 @@ void allerACoord(const String& position){
 
 
         while(nbLectures < 2){
+            DELupdate();
             if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
@@ -401,6 +407,7 @@ void allerACoord(const String& position){
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
         while ((millis() - debutRechercheBleu < 350UL || mesures.centre < 250) &&
                (millis() - debutRechercheBleu < 2500UL)) {
+            DELupdate();
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
         }
@@ -424,6 +431,7 @@ void allerACoord(const String& position){
 
 
     while(nbLectures < baie){
+        DELupdate();
         if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
 
 
@@ -504,6 +512,7 @@ void retour(const String& position){
 
     // Se rendre jusqu'à jonction (la pince continue de descendre en parallèle)
     while (nbLectures < 1){
+        DELupdate();
         majMouvementPince();
         if(mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
         suivreLigne();
@@ -538,6 +547,7 @@ void retour(const String& position){
         unsigned long debutRechercheRose = millis();
         MesuresCapteursSuiveurLigne mesures = lireCapteursSuiveurLigne();
         while (mesures.centre < 250 && (millis() - debutRechercheRose < 2500UL)) {
+            DELupdate();
             majMouvementPince();
             Mouvement2::avance(0.06f);
             mesures = lireCapteursSuiveurLigne();
@@ -573,6 +583,7 @@ void retour(const String& position){
 
 
     while(nbLectures < 1){
+        DELupdate();
         majMouvementPince();
         if (mesureSonar() || !okBouton || !okBluetooth) arretObstacle();
         suivreLigne();

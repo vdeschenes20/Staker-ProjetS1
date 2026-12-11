@@ -6,6 +6,7 @@
 #include "capteurCouleur.h"
 #include "DataBase.h"
 #include "DelRGB.h"
+#include "LED_Flash.h"
 #include "DetecteurSuiveurLigne.h"
 #include "SDdriver.h"
 #include "Sonar.h"
@@ -37,6 +38,7 @@ void setup() {
   
   sonar.init(ECHO_PIN, TRIG_PIN);
   setupDELrgb();
+  DELsetup();
   //CalibrationSuiveurLigne();
   //ScannerMur();
   //pince.write(angleOuvert);
@@ -61,5 +63,6 @@ void loop() {
   
   
 
+  DELupdate();
   lireBluetooth();
 }
